@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.5
+- A release can now hold several scenes: every scene JSON that is no other's variation becomes a scene of its own in
+  the **ADMaps** folder, with its variations. **Open** goes to the first one and makes any deleted scene again.
+- Scenes already in your world keep their tokens: only the missing ones are added, and a scene whose version was renamed
+  on the site stays yours.
+- Changing a map's format also moves its variations and tiles to the new files, only to files that are there. In
+  Foundry 14 the scene's background moves too.
+
 ## 0.1.4
 - Download statistics: with each download (a map, a backdrop, tokens) the module tells admaps.cloud Foundry's version
   and its own — nothing else. The README says what the site learns.

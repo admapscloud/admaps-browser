@@ -2,8 +2,8 @@
 // Downloading into Foundry. A release, a backdrop, a token or a whole set comes from admaps.cloud by this device's
 // token and lands in Data exactly where the site's archive puts it: maps under _ADMaps/<Theme>/<Name>/ (with the shared
 // _ADMaps/constructor tiles their scenes use), backdrops into the backdrops folder (_Backdrops), tokens into the tokens
-// folder (_Tokens). A map's scene is imported into the scene folder «ADMaps» from the JSON that carries the release's
-// variations (flags admaps-scene-switch: the other versions are its variations, by their JSON files) and opened.
+// folder (_Tokens). A map's scenes are imported into the scene folder «ADMaps»: one for each JSON that is no other's
+// variation (flags admaps-scene-switch: a variation names a JSON or the picture beside it). The first is opened.
 //
 // The archives are store-only zips with the sizes in every local header (the site's server/lib/zipstream.mjs): they
 // are read as they arrive, one file at a time, and each file goes up to Foundry before the next is read — a big
@@ -172,11 +172,14 @@ export async function probeToken(r, dir) {
 // ------------------------------------------------------------------ scenes
 
 const safeDecode = (s) => { try { return decodeURIComponent(s); } catch (_e) { return s; } };
+const fileName = (p) => safeDecode(String(p ?? "")).split("?")[0].split("/").pop();
+/** A file's name without its extension: a JSON and the picture beside it share it, webm and webp alike. */
+const stem = (p) => fileName(p).replace(/\.[^.]+$/, "");
 
 /**
  * The world's scenes of a release that this module made (its flag — wherever they were moved since). A scene put in
- * by hand is the visitor's own: not opened, not repointed. «Open» with none of the module's makes it anew in «ADMaps»
- * (the owner, 22.10.2026: a deleted one is made again there, to be moved on — not an old one found by its picture).
+ * by hand is the visitor's own: not opened, not repointed. «Open» makes a missing one anew in «ADMaps» (the owner,
+ * 22.10.2026: a deleted one is made again there, to be moved on — not an old one found by its picture).
  */
 export function scenesOf(r) {
   return game.scenes.filter((s) => s.getFlag(MODULE_ID, "release") === r.release);
@@ -188,28 +191,44 @@ async function sceneFolder() {
 }
 
 /**
- * The scene JSON to import: the root of the variations — one that carries them and is no other's variation (a
- * variation may be a JSON with its own: Onyx Dragon Lair, Fort Joy); else any scene. Ties go by the site's order of
- * versions (the first is the release's own picture): the archive comes sorted by name, a variation often first.
+ * The scene JSONs to import, one scene each, the main one (opened by «Open») first. A JSON named by another's variations
+ * belongs to that scene — as the JSON itself or as the picture beside it; a variation may have its own: Onyx Dragon Lair,
+ * Fort Joy. Every JSON nobody names is a scene of its own (the owner, 02.11.2026). Main: the first that carries
+ * variations, else the first. The order is the site's order of versions (the first is the release's own picture):
+ * the archive comes sorted by name, a variation often first.
  */
-function pickMain(jsons, r) {
+function pickScenes(jsons, r) {
   const scenes = jsons.map((j) => {
     try {
       const data = JSON.parse(j.text);
       return data && typeof data === "object" && ("walls" in data || "background" in data) ? { ...j, data } : null;
     } catch (_e) { return null; }
   }).filter(Boolean);
-  const name = (p) => safeDecode(String(p ?? "")).split("/").pop();
   const order = (r.versions ?? []).map((v) => `${v.slug}.json`);
-  const rank = (j) => { const i = order.indexOf(name(j.path)); return i < 0 ? order.length : i; };
+  // A scene exported under the old «fvtt-Scene-<name>.json» spelling is that version too (the site's retag says so).
+  const rank = (j) => { const i = order.indexOf(fileName(j.path).replace(/^fvtt-Scene-/i, "")); return i < 0 ? order.length : i; };
   scenes.sort((a, b) => rank(a) - rank(b));
-  const vars = (j) => j.data.flags?.[SWITCH]?.config?.variations ?? [];
-  const nested = new Set(scenes.flatMap((j) => vars(j).map((v) => name(v.file))));
-  return scenes.find((j) => vars(j).length && !nested.has(name(j.path))) ?? scenes[0] ?? null;
+  const vars = (j) => {
+    const list = j.data.flags?.[SWITCH]?.config?.variations;
+    return Array.isArray(list) ? list : [];
+  };
+  const kids = (j) => {
+    const named = new Set(vars(j).map((v) => stem(v?.file)));
+    return scenes.filter((k) => k !== j && named.has(stem(k.path)));
+  };
+  const named = new Set(scenes.flatMap(kids));
+  const roots = scenes.filter((j) => !named.has(j));
+  const seen = new Set();
+  const walk = (j) => { if (!seen.has(j)) { seen.add(j); kids(j).forEach(walk); } };
+  roots.forEach(walk);
+  // Variations naming each other, a ring with no way in: its first stands for it.
+  for (const j of scenes) if (!seen.has(j)) { roots.push(j); walk(j); }
+  const main = roots.find((j) => vars(j).length) ?? roots[0];
+  return main ? [main, ...roots.filter((j) => j !== main)] : [];
 }
 
 /** Import a scene JSON into the folder «ADMaps» — the way core imports one (migrated to this core), its own thumbnail. */
-async function importScene(r, data, fmt) {
+async function importScene(r, data, fmt, key) {
   const folder = await sceneFolder();
   const cls = getDocumentClass("Scene");
   let src = foundry.utils.deepClone(data);
@@ -224,57 +243,137 @@ async function importScene(r, data, fmt) {
   src.folder = folder.id;
   src.navigation = false;
   delete src.active;
-  foundry.utils.setProperty(src, `flags.${MODULE_ID}`, { release: r.release, fmt });
+  foundry.utils.setProperty(src, `flags.${MODULE_ID}`, { release: r.release, fmt, scene: key });
   return cls.create(src);
 }
 
 /**
- * The release's scene JSON in Data: the pick of the JSONs in its folder as they are (a release put in by hand has
- * them named as it was made, not always as the site's versions are now), with the one its download noted.
+ * The release's scene JSONs in Data: the ones its download noted. Without them (put in by hand, or downloaded before
+ * a release could have several scenes) — the pick of the JSONs in its folder as they are, named as it was made, not
+ * always as the site's versions are now.
  */
-async function findMain(r, dir) {
+async function findScenes(r, dir) {
   const read = async (path) => {
     try {
       const res = await fetch(route(path), { cache: "no-store" });
       return res.ok ? { path, text: await res.text() } : null;
     } catch (_e) { return null; }
   };
+  const readAll = async (paths) => (await Promise.all(paths.map(read))).filter(Boolean);
+  const noted = (await registry()).maps[r.release];
+  const listed = pickScenes(await readAll(noted?.scenes ?? []), r);
+  if (listed.length) return listed;
   let files = [];
   try { files = (await filePicker().browse("data", enc(dir))).files ?? []; } catch (_e) { /* no such folder */ }
   const paths = files.map(safeDecode).filter((p) => /\.json$/i.test(p));
-  const noted = (await registry()).maps[r.release]?.main;
-  if (noted && !paths.includes(noted)) paths.push(noted);
-  return pickMain((await Promise.all(paths.map(read))).filter(Boolean), r);
+  if (noted?.main && !paths.includes(noted.main)) paths.push(noted.main);
+  return pickScenes(await readAll(paths), r);
 }
 
-/** The release's scene in this world — imported from its JSON in Data when there is none yet; then opened. */
+const placing = new Map();   // release → its scenes being made (a second click must not make them twice)
+const sceneKey = (s) => s.getFlag(MODULE_ID, "scene");
+
+/**
+ * The scenes of these JSONs that this world lacks are made; returns the main one's scene. A scene whose key is no JSON's
+ * and no version's keeps its tokens when a JSON has its name: its version was renamed on the site (tags are in the file's
+ * name, not in the scene's). A scene made before a release could have several carries no key; it is the JSON its name
+ * tells apart, else the JSON «legacy», the main one the download noted back then — with no note at all, the main one now.
+ */
+function placeScenes(r, roots, fmt, legacy) {
+  if (placing.has(r.release)) return placing.get(r.release);
+  const run = (async () => {
+    const have = scenesOf(r);
+    const keys = new Set(roots.map((j) => stem(j.path)));
+    const versions = new Set((r.versions ?? []).map((v) => v.slug));
+    const free = have.filter((s) => !keys.has(sceneKey(s)) && !versions.has(sceneKey(s)));
+    const own = legacy ?? stem(roots[0]?.path);
+    const bearers = (s) => roots.filter((q) => q.data.name === s.name).length;
+    let first = null;
+    for (const [i, j] of roots.entries()) {
+      const key = stem(j.path);
+      let scene = have.find((s) => sceneKey(s) === key);
+      if (!scene) {
+        const old = free.find((s) => s.name === j.data.name && (sceneKey(s) || key === own || bearers(s) === 1))
+          ?? (key === own ? free.find((s) => !sceneKey(s) && !bearers(s)) : null);
+        if (old) free.splice(free.indexOf(old), 1);
+        try {
+          if (old) { await old.update({ [`flags.${MODULE_ID}.scene`]: key }); scene = old; }
+          else scene = await importScene(r, j.data, fmt, key);
+        } catch (e) {
+          if (!i) throw e;   // the main one is what was asked for; another's failure does not cost it
+          console.warn(`${MODULE_ID} | ${j.path}: ${e.message}`);
+        }
+      }
+      if (!i) first = scene;
+    }
+    return first;
+  })().finally(() => placing.delete(r.release));
+  placing.set(r.release, run);
+  return run;
+}
+
+/** The release's scenes in this world — those missing imported from their JSONs in Data; then the main one opened. */
 export async function openScene(r, info) {
-  let scene = scenesOf(r)[0];
-  if (!scene) {
-    const main = await findMain(r, info.dir);
-    if (!main) throw new Error(L("err.noScene"));
-    scene = await importScene(r, main.data, info.fmt);
-  }
-  await scene?.view();
+  const main = (await registry()).maps[r.release]?.main;
+  const placed = await placeScenes(r, await findScenes(r, info.dir), info.fmt, main ? stem(main) : undefined);
+  // By the download's note first: the main one's JSON may be gone from Data, and its scene is still the one.
+  const all = scenesOf(r);
+  const noKey = all.find((s) => !sceneKey(s));
+  const scene = (main && (all.find((s) => sceneKey(s) === stem(main)) || noKey)) || placed || noKey || all[0];
+  if (!scene) throw new Error(L("err.noScene"));
+  await scene.view();
   return scene;
 }
 
-/** Other format, same scenes: their pictures point to the new files (webm ↔ webp; lite is the same names). */
-async function repointScenes(r, dir, from, to) {
-  if (ext(from) === ext(to)) return;
-  const slugs = r.versions.map((v) => v.slug);
-  const swap = (s) => {
-    let t = String(s ?? "");
-    for (const sl of slugs) t = t.replaceAll(`${dir}/${sl}.${ext(from)}`, `${dir}/${sl}.${ext(to)}`);
-    return t;
-  };
-  for (const scene of scenesOf(r)) {
+/**
+ * Other format, same scenes: what shows the release's versions points to the new files — the picture, the original and
+ * the variations, the tiles (webm ↔ webp; lite is the same names). Each scene from its own format: Data and the list
+ * are shared by every world, a scene may be behind them. Only to files that are there: not every version has both.
+ */
+async function repointScenes(r, dir, was, to) {
+  const scenes = scenesOf(r);
+  const moving = (s) => { const from = s.getFlag(MODULE_ID, "fmt") ?? was; return from && ext(from) !== ext(to); };
+  if (!scenes.some(moving)) return;
+  const there = await Promise.all(r.versions.map((v) => exists(`${dir}/${v.slug}.${ext(to)}`)));
+  const slugs = r.versions.filter((_v, i) => there[i]).map((v) => v.slug);
+  for (const scene of scenes.filter(moving)) {
+    const from = scene.getFlag(MODULE_ID, "fmt") ?? was;
+    const swap = (s) => {
+      let t = String(s ?? "");
+      for (const sl of slugs) t = t.replaceAll(`${dir}/${sl}.${ext(from)}`, `${dir}/${sl}.${ext(to)}`);
+      return t;
+    };
     const upd = { [`flags.${MODULE_ID}`]: { release: r.release, fmt: to } };
-    if (scene.background?.src) upd["background.src"] = swap(safeDecode(scene.background.src));
-    if (scene.foreground) upd.foreground = swap(safeDecode(scene.foreground));
-    const of = scene.flags?.[SWITCH]?.config?.originalFile;
-    if (of) upd[`flags.${SWITCH}.config.originalFile`] = swap(of);
+    const onLevels = game.release?.generation >= 14;   // there a scene's pictures live on its levels
+    if (!onLevels) {
+      if (scene.background?.src) upd["background.src"] = swap(safeDecode(scene.background.src));
+      if (scene.foreground) upd.foreground = swap(safeDecode(scene.foreground));
+    }
+    const cfg = scene.flags?.[SWITCH]?.config;
+    if (cfg?.originalFile) upd[`flags.${SWITCH}.config.originalFile`] = swap(cfg.originalFile);
+    if (Array.isArray(cfg?.variations)) {
+      upd[`flags.${SWITCH}.config.variations`] = cfg.variations.map((v) => (typeof v?.file === "string" ? { ...v, file: swap(safeDecode(v.file)) } : v));
+    }
     await scene.update(upd);
+    if (onLevels) {
+      const levels = [];
+      for (const l of scene.levels ?? []) {
+        const row = { _id: l.id };
+        for (const side of ["background", "foreground"]) {
+          const src = safeDecode(l[side]?.src ?? "");
+          if (swap(src) !== src) row[`${side}.src`] = swap(src);
+        }
+        if (Object.keys(row).length > 1) levels.push(row);
+      }
+      if (levels.length) await scene.updateEmbeddedDocuments("Level", levels);
+    }
+    const tiles = [];
+    for (const t of scene.tiles ?? []) {
+      const src = safeDecode(t.texture?.src ?? "");
+      const next = swap(src);
+      if (next !== src) tiles.push({ _id: t.id, "texture.src": next });
+    }
+    if (tiles.length) await scene.updateEmbeddedDocuments("Tile", tiles);
   }
 }
 
@@ -298,7 +397,7 @@ async function askTerms(base) {
 }
 
 /**
- * A release into Data and its scene into the world. fmt — webm | lite | webp, as the visitor may have it (see the
+ * A release into Data and its scenes into the world. fmt — webm | lite | webp, as the visitor may have it (see the
  * caller); onProgress(0..1). Returns { fmt, dir } — what was installed.
  */
 export async function installMap(r, { fmt, base, onProgress }) {
@@ -329,13 +428,14 @@ export async function installMap(r, { fmt, base, onProgress }) {
 
   // What came: lite only when the site had light copies to give.
   const installed = fmt === "webp" ? "webp" : link.lite ? "lite" : "webm";
-  const main = pickMain(jsons, r);
+  const roots = pickScenes(jsons, r);
   const R = await registry();
-  R.maps[r.release] = { fmt: installed, dir, main: main?.path ?? null, at: Date.now() };
+  const noted = R.maps[r.release]?.main;
+  R.maps[r.release] = { fmt: installed, dir, main: roots[0]?.path ?? null, scenes: roots.map((j) => j.path), at: Date.now() };
   await saveRegistry();
   // The scenes already in this world keep their tokens: only their pictures move to the new files.
-  if (was && scenesOf(r).length) await repointScenes(r, dir, was.fmt, installed);
-  else if (main) await importScene(r, main.data, installed);
+  await repointScenes(r, dir, was?.fmt, installed);
+  await placeScenes(r, roots, installed, noted ? stem(noted) : undefined);
   return { fmt: installed, dir };
 }
 

@@ -52,10 +52,11 @@ What the site learns: signing in, the module names this Foundry — its version 
 shows it, so you can tell the code is yours. With each download it tells the site Foundry's version and its own, for
 the site's download statistics. Nothing else about your world goes to the site.
 
-- **Maps** land in Data exactly as the site's archive lays them out — `_ADMaps/<Theme>/<Name>/`. The scene is imported
-  into the **ADMaps** scene folder with all its variations and opens right away.
-- A downloaded map's button turns into **Open**: it takes you to the map's scene, and makes it again in **ADMaps** if
-  you deleted it — no new download.
+- **Maps** land in Data exactly as the site's archive lays them out — `_ADMaps/<Theme>/<Name>/`. Every scene JSON that
+  is no other's variation becomes a scene of its own in the **ADMaps** scene folder, with all its variations; the first
+  opens right away.
+- A downloaded map's button turns into **Open**: it takes you to the map's first scene, and makes any scene you deleted
+  again in **ADMaps** — no new download.
 - **Maps format** (the gear next to your account): **WEBM** — animated maps, **WEBM lite** — animated, lighter files,
   **WEBP** — still images. A map downloaded in another format offers to update it; its scenes keep their tokens.
 - **Backdrops** go into `_Backdrops`, **tokens** — one with its portrait, or a whole set — into `_Tokens`. Both folders
