@@ -410,6 +410,7 @@
 .admaps-browser .ab-root .dl.wide:hover, .admaps-browser .ab-root .dl[data-locked]:hover { filter: none; border-color: var(--accent); color: var(--accent); }
 .admaps-browser .ab-root .dl[data-free] { background: #2f8f4e; color: #f2fff6; }
 .admaps-browser .ab-root .dl:disabled { opacity: .6; cursor: progress; }
+.admaps-browser .ab-root .dl.fxsoon:disabled { cursor: default; border-color: var(--line-2); color: var(--dim-2); }
 
 .admaps-browser .ab-root a.stage { display: block; text-decoration: none; color: inherit; }
 .admaps-browser .ab-root a.stage:hover .ctitle { color: var(--accent); }
@@ -439,6 +440,8 @@
   font-size: 10.5px; font-weight: 700; letter-spacing: .06em;
   box-shadow: 0 2px 10px rgba(0, 0, 0, .45);
 }
+/* A «soon» effect: in NEW's place, light blue (the owner, 18.11.2026). */
+.admaps-browser .ab-root .newtag.soontag { background: #5ab4f0; color: #06223a; }
 
 /* A teaser: the picture is the card. */
 .admaps-browser .ab-root .card.teaser { display: flex; flex-direction: column; align-self: stretch; }
@@ -663,14 +666,33 @@
   background: rgba(5, 7, 10, .72); backdrop-filter: blur(3px);
 }
 .admaps-browser .ab-root .ab-tkover[hidden] { display: none; }
+/* The box with an arrow at each side, the box's full height (the owner, 18.11.2026). */
+.admaps-browser .ab-root .tkrow { --nav-w: 56px; --nav-gap: 10px; display: flex; align-items: stretch; gap: var(--nav-gap); }
+.admaps-browser .ab-root .tknav {
+  all: unset; box-sizing: border-box; cursor: pointer; flex: none; width: var(--nav-w);
+  display: grid; place-items: center; border-radius: 14px;
+  background: rgba(255, 255, 255, .04); color: rgba(255, 255, 255, .6);
+  transition: background 120ms ease, color 120ms ease;
+}
+.admaps-browser .ab-root .tknav:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.admaps-browser .ab-root .tknav:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.admaps-browser .ab-root .tknav.off { visibility: hidden; }
+@container (max-width: 700px) { .admaps-browser .ab-root .tkrow { --nav-w: 34px; --nav-gap: 4px; } }
 .admaps-browser .ab-root .tkwin {
   border: 1px solid var(--line-2); border-radius: 14px; padding: 0; outline: none;
-  width: max(280px, min(620px, calc(100cqw - 24px), calc(100cqh - 250px)));
-  max-height: calc(100cqh - 16px); overflow: auto;
+  width: max(240px, min(620px, calc(100cqw - 24px - 2 * (var(--nav-w) + var(--nav-gap))), calc(100cqh - 250px)));
+  max-height: calc(100cqh - 16px);
+  /* No scrollbar, ever (the owner, 18.11.2026): when the words and buttons under the picture do not fit, the picture
+     gives up height (.tkart shrinks, its picture or demo is contained); only a window too small for even that scrolls,
+     with the bar hidden. */
+  display: flex; flex-direction: column;
+  overflow-x: hidden; overflow-y: auto; scrollbar-width: none;
   background: var(--panel); color: var(--ink);
   box-shadow: 0 24px 60px rgba(0, 0, 0, .6);
 }
+.admaps-browser .ab-root .tkwin::-webkit-scrollbar { display: none; }
 .admaps-browser .ab-root .tkbox {
+  display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0;
   position: relative; container-type: inline-size;
   --tk-size: 40cqw;
   --tk-cut: .548;
@@ -686,7 +708,7 @@
 }
 .admaps-browser .ab-root .tkclose:hover { background: rgba(5, 7, 10, .85); }
 .admaps-browser .ab-root .tkclose:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.admaps-browser .ab-root .tkart { position: relative; aspect-ratio: 1; background: radial-gradient(circle at 50% 45%, #1f2530, #0b0d11 72%); }
+.admaps-browser .ab-root .tkart { position: relative; aspect-ratio: 1; flex: 0 1 auto; min-height: 140px; background: radial-gradient(circle at 50% 45%, #1f2530, #0b0d11 72%); }
 .admaps-browser .ab-root .tkfull { display: block; width: 100%; height: 100%; object-fit: contain; }
 .admaps-browser .ab-root .tkfade {
   position: absolute; left: 0; right: 0; bottom: 0; height: 55%; pointer-events: none;
@@ -721,7 +743,7 @@
 }
 @keyframes ab-tkspin { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .admaps-browser .ab-root .tkart.wait::after, .admaps-browser .ab-root .tkring.wait::before { animation: none; } }
-.admaps-browser .ab-root .tkinfo { padding: 14px 18px 18px; }
+.admaps-browser .ab-root .tkinfo { padding: 14px 18px 18px; flex: none; }
 .admaps-browser .ab-root .tkname {
   margin: 0; font-size: 19px; font-weight: 600; line-height: 1.25; color: var(--ink);
   padding-right: calc(var(--tk-right) + var(--tk-d) - 10px);
@@ -763,3 +785,88 @@
   content: ""; display: inline-block; flex: none; width: 24px; height: 24px; vertical-align: middle;
   background: url("../assets/admaps.svg") center / contain no-repeat;
 }
+
+/* ------------------------------------------------------------ VFX: the effects' shelf and window (site: app.css «vfx») */
+
+/* The tab is there only for whom the site opens the shelf; a shelf without tags has no «Filter by tag». */
+.admaps-browser .ab-root .panes button[hidden] { display: none; }
+.admaps-browser .ab-root .side .head[hidden] { display: none; }
+
+.admaps-browser .ab-root .fxcard .stage { background: #1c2229; }
+.admaps-browser .ab-root .fxcard .tkthumb[hidden] { display: none; }
+/* Installed (✓), or a newer version on the site («Update») — the corner opposite NEW. */
+.admaps-browser .ab-root .fxmark {
+  position: absolute; left: 9px; top: 9px; z-index: 3;
+  min-width: 24px; height: 24px; padding: 0 6px; border-radius: 20px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(5, 7, 10, .72); color: #7fd89a; border: 1px solid rgba(127, 216, 154, .55);
+  font-size: 10.5px; font-weight: 700; letter-spacing: .04em; line-height: 1;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .45);
+}
+.admaps-browser .ab-root .fxmark[hidden] { display: none; }
+.admaps-browser .ab-root .fxmark svg { width: 13px; height: 13px; }
+.admaps-browser .ab-root .fxmark.upd { color: var(--accent); border-color: var(--accent); padding: 0 9px; text-transform: uppercase; }
+
+.admaps-browser .ab-root .fxart { background: #1c2229; }
+.admaps-browser .ab-root .fxvideo { display: block; width: 100%; height: 100%; object-fit: contain; cursor: pointer; }
+.admaps-browser .ab-root .fxname { padding-right: 0; }
+.admaps-browser .ab-root .fxwin .tags { margin: 8px 0 0; }
+/* What plays it: the Sequencer key, the Automated Animations preset — to be selected and copied. */
+.admaps-browser .ab-root .fxnote { margin: 10px 0 14px; display: grid; gap: 5px; }
+.admaps-browser .ab-root .fxnote p { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; font-size: 12.5px; color: var(--dim); min-width: 0; }
+.admaps-browser .ab-root .fxnote span { flex: none; }
+.admaps-browser .ab-root .fxnote code {
+  min-width: 0; overflow-wrap: anywhere; padding: 1px 7px; border-radius: 5px;
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--ink);
+  font-size: 12px; user-select: text; cursor: text;
+}
+.admaps-browser .ab-root .fxnote .fxwarn { color: #ee9b3a; }
+
+/* The gear's VFX column: a switch that cannot be on shows off and does not answer. */
+.admaps-browser .ab-root .ab-radio.ab-tick { align-items: center; }
+.admaps-browser .ab-root .ab-radio.ab-tick input { margin: 0; }
+.admaps-browser .ab-root .ab-radio.ab-tick.off { opacity: .45; cursor: default; }
+.admaps-browser .ab-root .ab-radio.ab-tick.off input { cursor: default; }
+
+/* Four columns leave the folders' one narrower. «Auto-download fresh releases» keeps its place right of the maps'
+   folder while it fits, and goes under it when it does not — instead of lying over the folder's name. */
+.admaps-browser .ab-root .ab-dir.ab-maps { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.admaps-browser .ab-root .ab-dir.ab-maps > span { flex: none; width: 82px; }
+.admaps-browser .ab-root .ab-dir.ab-maps code { flex: none; }
+.admaps-browser .ab-root .ab-dir.ab-maps .ab-auto { margin-left: auto; }
+
+/* ------------------------------------------------------------ «Your exclusives»: the tab and the purchase code (site: app.css) */
+
+/* The tab's short name in a narrow window — where the site's phone says «Exclusives». */
+.admaps-browser .ab-root .panes .exshort { display: none; }
+@container ab (max-width: 620px) {
+  .admaps-browser .ab-root .panes .exlong { display: none; }
+  .admaps-browser .ab-root .panes .exshort { display: inline; }
+}
+/* display:grid below would beat the hidden attribute, and the form would show on every shelf: hidden wins explicitly. */
+.admaps-browser .ab-root .redeem[hidden] { display: none; }
+.admaps-browser .ab-root .redeem {
+  margin: 0 0 18px; padding: 14px 16px; border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: var(--panel); display: grid; gap: 10px;
+}
+.admaps-browser .ab-root .redeem label { margin: 0; color: var(--dim); font-size: 14px; line-height: 1.45; }
+.admaps-browser .ab-root .redeemrow { display: flex; gap: 8px; flex-wrap: wrap; }
+.admaps-browser .ab-root .redeemrow input {
+  flex: 1 1 260px; min-width: 0; width: auto; height: auto; margin: 0; padding: 9px 12px;
+  border-radius: 8px; border: 1px solid var(--line-2); background: var(--bg); color: var(--ink); box-shadow: none; outline: none;
+  font: 15px/normal ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .04em;
+}
+.admaps-browser .ab-root .redeemrow input::placeholder { color: var(--dim-2); }
+.admaps-browser .ab-root .redeemrow input:focus { border-color: var(--accent); box-shadow: none; }
+.admaps-browser .ab-root .redeemrow button {
+  all: unset; box-sizing: border-box; flex: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 9px 18px; border-radius: 8px; background: var(--accent); color: var(--accent-ink);
+  font-size: 15px; font-weight: 600; line-height: normal;
+}
+.admaps-browser .ab-root .redeemrow button:hover { filter: brightness(1.08); }
+.admaps-browser .ab-root .redeemrow button:disabled { opacity: .6; cursor: default; filter: none; }
+.admaps-browser .ab-root .redeemmsg { margin: 0; min-height: 1.2em; font-size: 14px; color: var(--dim); }
+.admaps-browser .ab-root .redeemmsg:empty { display: none; }
+.admaps-browser .ab-root .redeemmsg.ok { color: #7ccf8a; }
+.admaps-browser .ab-root .redeemmsg.bad { color: #e8836f; }

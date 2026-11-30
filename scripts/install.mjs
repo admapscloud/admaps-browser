@@ -24,7 +24,7 @@ const SWITCH = "admaps-scene-switch";
 /** Core's file picker: foundry.applications.apps in 13 and 14, the global in 12. */
 export const filePicker = () => foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
 const enc = (path) => path.split("/").map(encodeURIComponent).join("/");
-const route = (path) => foundry.utils.getRoute(enc(path));
+export const route = (path) => foundry.utils.getRoute(enc(path));
 const ext = (fmt) => (fmt === "webp" ? "webp" : "webm");
 
 /** Is the file there (a request for its head; Data is served as it lies). */
@@ -62,7 +62,7 @@ export function safeRel(name) {
 }
 
 /** One file into Data: path relative to Data, the bytes as Blob parts. */
-async function putFile(path, parts) {
+export async function putFile(path, parts) {
   if (safeRel(path) !== path) throw new Error(L("err.broken"));
   const cut = path.lastIndexOf("/");
   const dir = path.slice(0, cut);

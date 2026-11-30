@@ -32,6 +32,8 @@ export const primaryHome = (me) => campaignHome(Object.values(me?.grants ?? {}).
 
 // Thirty days of being the new thing, off the human-facing date.
 export const isNew = (r) => {
+  // A «soon» effect is not new: it gets NEW the day it opens (the owner, 18.11.2026).
+  if (r.soon) return false;
   const at = Date.parse(`${r.published ?? ""}T00:00:00Z`);
   return Number.isFinite(at) && at <= Date.now() && Date.now() - at < 30 * 86400e3;
 };
@@ -70,6 +72,19 @@ export function tierUrl(tier, r, fallback, base) {
   if (!webUrl(tier?.checkout)) return fallback;
   const back = r?.release ? `${base}/map/${r.release}` : `${base}/`;
   return `${tier.checkout}&redirect_uri=${encodeURIComponent(back)}`;
+}
+
+/**
+ * The tier that opens the effects (VFX) to this visitor, by the maps' own rule — the cheapest one that does: from usd
+ * dollars up, in the campaign he pays in already, or the primary one. { tier, url — its checkout } or null.
+ */
+export function fxTierNeeded(me, usd, base) {
+  const shops = Object.values(me?.grants ?? {});
+  const shop = shops.find((c) => c.pay?.paid) ?? shops.find((c) => c.is_primary) ?? shops[0];
+  const tier = (shop?.tiers ?? []).filter((t) => Number(t.price) >= usd)
+    .sort((a, b) => a.price - b.price || a.rank - b.rank)[0] ?? null;
+  if (!tier) return null;
+  return { tier, url: tierUrl(tier, null, membershipUrl(shop) || DEFAULT_MEMBERSHIP, base) };
 }
 
 export function upgradeUrl(shop, r, variant, fallback, base) {

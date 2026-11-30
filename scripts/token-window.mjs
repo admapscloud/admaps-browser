@@ -6,7 +6,7 @@
 
 import { L, plural, esc } from "./text.mjs";
 import { primaryHome } from "./offer.mjs";
-import { DL_ICON, fmtSize } from "./cards.mjs";
+import { DL_ICON, fmtSize, NAV_PREV, NAV_NEXT } from "./cards.mjs";
 
 const SHARE_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
   + 'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
@@ -43,6 +43,8 @@ export function tokenWindow(host, ctx) {
   over.className = "ab-tkover";
   over.hidden = true;
   over.innerHTML = `
+    <div class="tkrow">
+    <button type="button" class="tknav prev" aria-label="${esc(L("nav.prev"))}">${NAV_PREV}</button>
     <div class="tkwin" role="dialog" aria-modal="true" tabindex="-1">
       <div class="tkbox">
         <button type="button" class="tkclose" aria-label="${esc(L("close"))}">&times;</button>
@@ -58,6 +60,8 @@ export function tokenWindow(host, ctx) {
           <div class="tkbtns"></div>
         </div>
       </div>
+    </div>
+    <button type="button" class="tknav next" aria-label="${esc(L("nav.next"))}">${NAV_NEXT}</button>
     </div>`;
   host.append(over);
   const $ = (s) => over.querySelector(s);
@@ -70,8 +74,11 @@ export function tokenWindow(host, ctx) {
     ctx.onClose?.();
   };
   $(".tkclose").addEventListener("click", close);
-  // A click on the dimmed shelf around the box closes it.
-  over.addEventListener("click", (e) => { if (e.target === over) close(); });
+  // The arrows at the sides walk the shelf, as ← → do.
+  $(".tknav.prev").addEventListener("click", () => { if (cur) ctx.onStep?.(cur, -1); });
+  $(".tknav.next").addEventListener("click", () => { if (cur) ctx.onStep?.(cur, 1); });
+  // A click on the dimmed shelf around the box (or between the box and an arrow) closes it.
+  over.addEventListener("click", (e) => { if (e.target === over || e.target === $(".tkrow")) close(); });
   over.addEventListener("keydown", (e) => {
     if (!cur) return;
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
@@ -131,6 +138,8 @@ export function tokenWindow(host, ctx) {
     btns.querySelector('[data-ab="signin"]')?.addEventListener("click", close);
 
     ctx.onOpen?.(over);
+    // Nowhere to go (one token on the shelf): the arrows hide, their room stays.
+    for (const b of over.querySelectorAll(".tknav")) b.classList.toggle("off", !(ctx.canStep?.() ?? true));
     over.hidden = false;
     $(".tkclose").focus({ preventScroll: true });
   };

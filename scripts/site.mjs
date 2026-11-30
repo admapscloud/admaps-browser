@@ -45,6 +45,35 @@ export async function loadCatalogs() {
   };
 }
 
+/**
+ * The effects' shelf (VFX): { access, soonAccess, minUsd, items, facets } — to a guest too: the site opened the section
+ * to everyone on 30.11.2026 (access and soonAccess are false then). null — the site does not open it to this visitor (it
+ * answers 404 then, as for an address that is not there). access — may he download them (the tier). A failed request
+ * throws: «not open» and «no answer» are not the same thing.
+ */
+export async function loadVfx() {
+  const r = await call("/api/vfx");
+  if (r.status !== 200 || !Array.isArray(r.data?.items)) return null;
+  return r.data;
+}
+
+// An effect's cover and demo: fetched here (with the device's token when there is one — they were behind it until the
+// site opened them to everyone on 30.11.2026) and handed out as a blob: address, kept for the session (a new version
+// has a new key).
+const fxBlobs = new Map();
+/** The address of an effect's «thumb.webp» | «cover.webp» | «demo.webm» for an <img> or a <video>; null — it did not come. */
+export function fxMedia(r, name) {
+  const key = `${r.id}/${name}?${r.v ?? ""}`;
+  if (!fxBlobs.has(key)) {
+    const v = r.v ? `?v=${encodeURIComponent(r.v)}` : "";
+    fxBlobs.set(key, fetchFile(`/vfxmedia/${r.id}/${name}${v}`)
+      .then((res) => res.blob())
+      .then((b) => URL.createObjectURL(b))
+      .catch(() => { fxBlobs.delete(key); return null; }));
+  }
+  return fxBlobs.get(key);
+}
+
 async function forget() {
   await game.settings.set(MODULE_ID, "token", "");
   await game.settings.set(MODULE_ID, "user", {});
@@ -120,6 +149,18 @@ const onSite = (path) => /^\/(?!\/)/.test(String(path ?? ""));
 export async function acceptTerms() {
   const r = await call("/api/terms/accept", { method: "POST", body: {} });
   return r.status === 200;
+}
+
+/**
+ * A purchase code from a Patreon post — the field on the site's «Your exclusives» (/api/code; the site takes it by this
+ * device's token too). { release, title, already, codes } — codes: every release he now holds by a code or the 4K bonus;
+ * or { error: auth | limit | retired | bad | failed }. A request that did not reach the site throws.
+ */
+export async function redeemCode(code) {
+  const r = await call("/api/code", { method: "POST", body: { code: String(code ?? "").trim() } });
+  if (r.status === 200 && r.data?.ok) return r.data;
+  const said = ["auth", "limit", "retired", "bad"].includes(r.data?.error) ? r.data.error : "failed";
+  return { error: r.status === 401 ? "auth" : r.status === 429 ? "limit" : said };
 }
 
 /** A file from the site by this device's token: an archive /d/…, a backdrop /b/…, tokens /t/…. The Response. */

@@ -7,6 +7,7 @@
 import { MODULE_ID } from "./site.mjs";
 import { openBrowser, openerClass } from "./browser.mjs";
 import { checkUpdate } from "./update.mjs";
+import { registerVfx, checkVfx } from "./vfx.mjs";
 
 const ICON = `modules/${MODULE_ID}/assets/admaps.svg`;   // the site's own favicon
 
@@ -35,6 +36,21 @@ Hooks.once("init", () => {
   // {release: 1} — an object, not an array: core casts a setting's value by its type, and an object comes back as it is
   // in every version.
   game.settings.register(MODULE_ID, "autoSkip", { scope: "client", config: false, type: Object, default: {} });
+  // VFX (vfx.mjs). The world's own list of the effects installed in Data — every client registers Sequencer's
+  // namespace «adm» from it, again whenever it changes (an effect downloaded mid-game plays without a reload); and the
+  // Automated Animations presets this world has been given already.
+  game.settings.register(MODULE_ID, "vfxDb", {
+    scope: "world", config: false, type: Object, default: {},
+    onChange: () => { registerVfx(); },
+  });
+  game.settings.register(MODULE_ID, "vfxMade", { scope: "world", config: false, type: Object, default: {} });
+  // The gear's fourth column: tell about new effects, download them by themselves, add the presets. All on but the
+  // download by themselves — off, so that people come to the catalogue for them (the owner, 20.11.2026).
+  game.settings.register(MODULE_ID, "vfxNotify", { scope: "client", config: false, type: Boolean, default: true });
+  game.settings.register(MODULE_ID, "vfxAuto", { scope: "client", config: false, type: Boolean, default: false });
+  game.settings.register(MODULE_ID, "vfxPresets", { scope: "client", config: false, type: Boolean, default: true });
+  // {id: 1} — the effects already told about (an object, as autoSkip is).
+  game.settings.register(MODULE_ID, "vfxSeen", { scope: "client", config: false, type: Object, default: {} });
   // «Update notice», as ADMaps Tools has (update.mjs); «Don't show again» keeps the version it was ticked for.
   game.settings.register(MODULE_ID, "updateNotice", {
     name: "ADMAPS_BROWSER.updateNotice.name", hint: "ADMAPS_BROWSER.updateNotice.hint",
@@ -67,6 +83,10 @@ Hooks.once("init", () => {
   const mod = game.modules.get(MODULE_ID);
   if (mod) mod.api = { open: openBrowser };
 });
+
+// The installed effects go into Sequencer on every client once Sequencer says it is ready (vfx.mjs listens for that).
+// The GM's browser keeps the world's list and the presets, tells about new effects and downloads them.
+Hooks.once("ready", () => { if (game.user?.isGM) checkVfx(); });
 
 // A newer release on GitHub — the GM is told on load (only a GM can update modules).
 Hooks.once("ready", () => {

@@ -10,11 +10,18 @@
 
 import { L, plural, esc } from "./text.mjs";
 import { offerOf, isNew, campaignLook, primaryHome } from "./offer.mjs";
+import { fxMedia } from "./site.mjs";
 
 const DWELL = 2800, DWELL_HOVER = 1200;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
 // A downward arrow onto a line — only on buttons that actually download something.
+// The arrows at the sides of a token's and an effect's window (the owner, 18.11.2026: «arrows the card's full height»).
+const chevron = (d) => '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+  + `stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+export const NAV_PREV = chevron("m15 18-6-6 6-6");
+export const NAV_NEXT = chevron("m9 18 6-6-6-6");
+
 export const DL_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
   + 'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
   + '<path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>';
@@ -132,6 +139,37 @@ function tokenCard(r, isTagOn) {
   return el;
 }
 
+/**
+ * An effect (VFX): the square cover and the name, as a token has, without the badge in a ring; the demo and the rest
+ * live in its window. The corner mark (data-fxmark) says it is installed, or that the site has a newer version —
+ * browser.mjs paints it. «Soon» (r.soon): the light-blue mark in NEW's place; on hover — that Big Boss can download
+ * it right now (the owner, 20.11.2026).
+ */
+function fxCard(r, isTagOn) {
+  const el = document.createElement("article");
+  el.className = "card tkcard fxcard";
+  el.innerHTML = `
+    <a class="stage" href="${esc(`${CTX.base()}/vfx/${r.slug}`)}" ${ext} data-ab="fx" data-key="${esc(r.id)}">
+      <img class="tkthumb" alt="" decoding="async" draggable="false" hidden>
+      <div class="shade"></div>
+      ${r.soon ? `<div class="newtag soontag" data-tooltip="${esc(L("fx.soonTip"))}">${esc(L("fx.soon"))}</div>` : isNew(r) ? `<div class="newtag">${esc(L("new"))}</div>` : ""}
+      <div class="fxmark" data-fxmark="${esc(r.id)}" hidden></div>
+      <div class="stagefoot"><h3 class="ctitle">${esc(r.name)}</h3></div>
+    </a>
+    <div class="body">
+      <ul class="tags">${tagsHtml(r, isTagOn)}</ul>
+    </div>`;
+  // The cover is behind the device's token: it comes as a blob (site.mjs fxMedia).
+  const img = el.querySelector(".tkthumb");
+  fxMedia(r, "thumb.webp").then((url) => {
+    if (!url) return;
+    img.src = url;
+    img.alt = r.name;
+    img.hidden = false;
+  });
+  return el;
+}
+
 function mapCard(r, isTagOn) {
   const el = document.createElement("article");
   el.className = "card";
@@ -186,7 +224,7 @@ function mapCard(r, isTagOn) {
 
 /** The card of any shelf; isTagOn — which tags wear the accent (the pressed filter, or why a rec is shown). */
 export function cardOf(r, isTagOn = () => false) {
-  const el = r.tk ? tokenCard(r, isTagOn) : r.backdrop ? backdropCard(r, isTagOn) : mapCard(r, isTagOn);
+  const el = r.vfx ? fxCard(r, isTagOn) : r.tk ? tokenCard(r, isTagOn) : r.backdrop ? backdropCard(r, isTagOn) : mapCard(r, isTagOn);
   const row = el.querySelector(".tags");
   if (row && tagRows) tagRows.observe(row);
   else requestAnimationFrame(() => fitTags(el));

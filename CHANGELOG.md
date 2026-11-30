@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.6
+- **VFX** — a new shelf between Maps and Backdrops: animated effects for Sequencer and Automated Animations, open to
+  everyone to browse. An effect opens in its own window with its demo, its Sequencer key and its preset. **Download**
+  (a $10+ tier or Big Boss) puts it into Data and registers it in Sequencer under `adm` for everyone in the world — it
+  plays at once, no reload; with Automated Animations active it also gets its preset «ADM <name>». An effect made of
+  several parts brings each of them.
+- **SOON** marks an effect that comes to patrons in the next few months: not downloadable yet, except for Big Boss.
+- Animated tokens: **Apply to token** puts one on the selected tokens with its settings; **Restore image** gives them
+  their own image back.
+- The gear's new **VFX** column: **Notify about new VFX**, **Auto-download new VFX** (off by default), **Add presets to
+  Automated Animations**.
+- **Your exclusives** — a tab of its own, as on the site: the exclusive maps that are yours, released while you were a
+  patron or opened with a purchase code. They stay yours after your membership ends. The code from a Patreon post is
+  entered right there.
+- Token and effect windows: arrows at the sides walk the shelf, and no scrollbar.
+- The maps' switch under the gear now reads **Auto-download**.
+
 ## 0.1.5
 - A release can now hold several scenes: every scene JSON that is no other's variation becomes a scene of its own in
   the **ADMaps** folder, with its variations. **Open** goes to the first one and makes any deleted scene again.

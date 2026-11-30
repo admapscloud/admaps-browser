@@ -1,6 +1,6 @@
 // modules/admaps-browser/scripts/browser.mjs
 // ADMaps Browser — the window: admaps.cloud inside Foundry, the site's catalogue ported 1:1 (site/assets/app.js):
-// the shelves Maps · Backdrops · Tokens, the search folded the site's way, the tag filter on the left with its live
+// the shelves Maps · Backdrops · Tokens and «Your exclusives», the search folded the site's way, the tag filter on the left with its live
 // counts, the setting filter, the site's order (pinned → new for 30 days → free for this visitor → newest), the cards
 // a page at a time (cards.mjs). A card's picture or title opens its page in the window (pages.mjs), a token — its
 // window (token-window.mjs). ← goes back to where the visitor was, the way the browser's Back does on the site.
@@ -8,19 +8,27 @@
 // Signed in by code (site.mjs) the buttons are the person's own, as on the site. One ApplicationV2 without templates
 // (the same in Foundry 12, 13 and 14): the frame is built once, the parts are repainted in place.
 
-import { MODULE_ID, base, loadCatalogs, fetchMe, startLogin, pollLogin, signOut } from "./site.mjs";
+import { MODULE_ID, base, loadCatalogs, loadVfx, fetchMe, startLogin, pollLogin, signOut, redeemCode } from "./site.mjs";
 import { L, plural, esc } from "./text.mjs";
-import { inCircle, promoLive, isNew, offerOf } from "./offer.mjs";
+import { inCircle, codeOwned, promoLive, isNew, offerOf } from "./offer.mjs";
 import { setCardContext, cardOf, fitAllTags, teardown, stopWatching, tickFreeTags, fmtSize } from "./cards.mjs";
 import { mapPage, backdropPage } from "./pages.mjs";
 import { tokenWindow } from "./token-window.mjs";
+import { fxWindow } from "./fx-window.mjs";
+import { vfxRegistry, fxState, installVfx, onVfxChange, checkVfx, ensurePresets, aaActive, presetName, applyTokenFx, revertTokenFx } from "./vfx.mjs";
 import { filePicker, registry, probeMap, probeBackdrop, probeToken, installMap, installBackdrop, installTokens, openScene } from "./install.mjs";
 
 const PAGE = 48;                 // cards appended per step
 const FACETS_COLLAPSED = 18;
 const GUEST = { signedIn: false, can: { webm: false, "4k": false } };
-const PANES = ["catalog", "backdrops", "tokens"];
-const SHELF = { catalog: "maps", backdrops: "backdrops", tokens: "tokens" };
+// The site's order: Maps · VFX · Backdrops · Tokens · Your exclusives. VFX is there only for whom the site opens it
+// (data.vfx); «Your exclusives» — the maps this visitor holds, a filter over the maps' shelf (the site's isMine).
+const PANES = ["catalog", "vfx", "backdrops", "tokens", "exclusives"];
+const SHELF = { catalog: "maps", vfx: "vfx", backdrops: "backdrops", tokens: "tokens", exclusives: "maps" };
+// The tab's name: the long one, and the short one for a narrow window (the site's phone, browser.css); its count after.
+const paneLabel = (p) => (p === "exclusives"
+  ? `<span class="exlong">${esc(L("tab.exclusives"))}</span><span class="exshort">${esc(L("tab.exclusivesShort"))}</span><span class="excount"></span>`
+  : esc(L(`tab.${SHELF[p]}`)));
 // AI, in words on the count line: maps without AI (green), backdrops with AI on our own art (yellow), portraits with AI (red).
 const AI_CLASS = { maps: "none", backdrops: "own", tokens: "ai" };
 
@@ -36,10 +44,21 @@ function index(r) {
 
 // The site's order: pinned wins, then the thirty days of NEW, then what is free for this visitor now, then the date.
 const byDate = (a, b) => (a.published < b.published ? 1 : a.published > b.published ? -1 : 0);
+// Effects within their group stand in the owner's order from the studio (pos); not yet placed (null) above the placed
+// ones, by date among themselves — as on the site (the owner, 18.11.2026).
+const byVfxPos = (a, b) => {
+  if (!a.vfx || !b.vfx) return 0;
+  // Neither placed yet: the fresher upload first, as in the studio and in the site's vfxFullOrder.
+  if (a.pos == null && b.pos == null) return String(b.added ?? "").localeCompare(String(a.added ?? ""));
+  return (a.pos ?? -1) - (b.pos ?? -1);
+};
 const siteOrder = (me) => (a, b) =>
   ((b.pinned ?? 0) - (a.pinned ?? 0))
   || (Number(isNew(b)) - Number(isNew(a)))
+  // «Soon» effects right under NEW, as on the site (the owner, 18.11.2026).
+  || (Number(!!b.soon) - Number(!!a.soon))
   || (Number(promoLive(b, me)) - Number(promoLive(a, me)))
+  || byVfxPos(a, b)
   || byDate(a, b);
 
 // ЙЦУКЕН → QWERTY: «сфму» instead of «cave» — the commonest empty search of a Russian guest.
@@ -75,6 +94,9 @@ const PATREON_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="curr
 const CHECK_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" '
   + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const SPIN_ICON = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
+// «Применить на токен» у анимированного токена: кружок токена со стрелкой внутрь
+const TOKEN_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" '
+  + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v8M8.5 11.5L12 15l3.5-3.5"/></svg>';
 const FORMATS = ["webm", "lite", "webp"];
 const DEFAULT_DIRS = { backdropsDir: "_Backdrops", tokensDir: "_Tokens" };
 /** A folder as typed: forward slashes, none at the ends, no «..» or «.» steps; empty — the default. */
@@ -127,7 +149,7 @@ function browserClass() {
       this.page = null;      // { kind: "map" | "backdrop", key, view } — a page open instead of the shelf
       this.history = [];     // where ← goes: snapshots of the places left
       this.tk = null;        // the token window
-      // Downloads into Foundry, by what they are (data-dl): map:<release> | bd:<slug>:<webp|webm> | tk:<key> | set:<group>
+      // Downloads into Foundry, by what they are (data-dl): map:<release> | bd:<slug>:<webp|webm> | tk:<key> | set:<group> | fx:<id>
       // → { state: probing | none | busy | done, p, fmt, dir }. One download at a time, the rest wait their turn.
       this.dl = new Map();
       this._dlWords = new WeakMap();   // a button's own words, for when it is neither busy nor done
@@ -168,8 +190,16 @@ function browserClass() {
               <div class="bar">
                 <span class="countline"></span>
                 <div class="panes" role="tablist"><i class="pill"></i>${PANES.map((p) =>
-                  `<button type="button" role="tab" data-ab="pane" data-pane="${p}">${esc(L(`tab.${SHELF[p]}`))}</button>`).join("")}</div>
+                  `<button type="button" role="tab" data-ab="pane" data-pane="${p}"${p === "exclusives" ? " hidden" : ""}>${paneLabel(p)}</button>`).join("")}</div>
               </div>
+              <form class="redeem ab-redeem" hidden autocomplete="off">
+                <label for="admaps-browser-code">${esc(L("redeem.label"))}</label>
+                <div class="redeemrow">
+                  <input id="admaps-browser-code" name="code" type="text" spellcheck="false" autocapitalize="characters" maxlength="40" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" required>
+                  <button type="submit">${esc(L("redeem.unlock"))}</button>
+                </div>
+                <p class="redeemmsg" role="status"></p>
+              </form>
               <div class="grid ab-grid"></div>
               <div class="more" hidden><span class="ab-shown"></span><button type="button" data-ab="more">${esc(L("showMore"))}</button></div>
               <div class="empty" hidden>
@@ -215,12 +245,19 @@ function browserClass() {
         if (ev.key !== "Enter" || ev.isComposing || !this.page) return;
         this._go({ shelf: { pane: this.page.kind === "backdrop" ? "backdrops" : "catalog", q: q.value.trim() } });
       });
+      // The purchase code on «Your exclusives»: Enter or «Unlock» sends it; Escape leaves the field, not the window.
+      const redeem = root.querySelector(".ab-redeem");
+      redeem.addEventListener("submit", (ev) => { ev.preventDefault(); this._redeem(); });
+      redeem.querySelector("input").addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") { ev.stopPropagation(); ev.currentTarget.blur(); }
+      });
       this.tk = tokenWindow(root, {
         base: base(),
         me: () => this._me(),
         setOf: (g) => this.data?.sets.get(g),
         isTagOn: (t) => this.s.tags.has(t),
         onTag: (t) => this._toggleTag(t),
+        canStep: () => (this.s.pane === "tokens" && this.s.rows.length ? this.s.rows : this.data.tokens).length > 1,
         onStep: (cur, delta) => {
           const rows = this.s.pane === "tokens" && this.s.rows.length ? this.s.rows : this.data.tokens;
           const i = rows.indexOf(cur);
@@ -229,6 +266,33 @@ function browserClass() {
         },
         onOpen: (over) => this._paintDl(over),
       });
+      this.fxw = fxWindow(root, {
+        base: base(),
+        me: () => this._me(),
+        access: () => !!this.data?.vfx?.access,
+        // Big Boss: «soon» effects are his to download right now (the owner, 20.11.2026)
+        soonAccess: () => !!this.data?.vfx?.soonAccess,
+        minUsd: () => this.data?.vfx?.minUsd ?? 10,
+        state: (r) => fxState(r),
+        // an effect of several parts comes with several presets — all named
+        preset: (r) => (r.kind !== "token" && aaActive() && game.settings.get(MODULE_ID, "vfxPresets")
+          ? (Array.isArray(r.aa?.presets) ? r.aa.presets.map((s) => presetName({ names: s?.names })).join(", ") : presetName(r)) : null),
+        sequencer: () => !!game.modules.get("sequencer")?.active,
+        // анимированный токен: «Вернуть картинку» выделенным токенам
+        onRevert: () => revertTokenFx(),
+        isTagOn: (t) => this.s.tags.has(t),
+        onTag: (t) => this._toggleTag(t),
+        canStep: () => (this.s.pane === "vfx" && this.s.rows.length ? this.s.rows : this._shelf("vfx")).length > 1,
+        onStep: (cur, delta) => {
+          const rows = this.s.pane === "vfx" && this.s.rows.length ? this.s.rows : this._shelf("vfx");
+          const i = rows.indexOf(cur);
+          const next = rows[(Math.max(0, i) + delta + rows.length) % rows.length];
+          if (next && next !== cur) this.fxw.open(next);
+        },
+        onOpen: (over) => this._paintDl(over),
+      });
+      // An effect downloaded behind the window's back (at load, by «Auto-download new VFX»): its buttons and marks again.
+      this._vfxOff = onVfxChange(() => this._fxChanged());
       // Appending the next page when the foot of the list comes into view.
       this._moreObs = new IntersectionObserver(([e]) => { if (e?.isIntersecting && !this.page) this._grow(); },
         { root: this._scroller(), rootMargin: "600px" });
@@ -249,6 +313,8 @@ function browserClass() {
       this._moreObs?.disconnect();
       this._sideObs?.disconnect();
       this._closePage();
+      this._vfxOff?.();
+      this.fxw?.close();
       for (const c of this.root?.querySelectorAll(".card") ?? []) teardown(c);
       stopWatching();
       if (_open === this) _open = null;
@@ -264,18 +330,21 @@ function browserClass() {
     async _load() {
       this.loading = true;
       this._render();
-      const [data, me] = await Promise.all([
+      const [data, me, vfx] = await Promise.all([
         loadCatalogs().catch((e) => ({
           maps: [], tokens: [], sets: [], backdrops: [], facets: {},
           errors: { maps: e.message, tokens: e.message, backdrops: e.message },
         })),
         fetchMe().catch(() => null),
+        loadVfx().catch(() => null),
+        vfxRegistry({ fresh: true }).catch(() => null),   // what is installed — the effects' buttons and marks read it
       ]);
       for (const r of data.maps) index(r);
       for (const r of data.backdrops) index(r);
       // A token reads like the others: title is its name, published the day it was added.
       for (const r of data.tokens) { r.tk = true; r.title = r.name; r.published = r.added; index(r); }
       data.sets = new Map(data.sets.map((s) => [s.group, s]));
+      this._fxShelf(vfx, data);
       this.data = data;
       this.me = me;
       this.loading = false;
@@ -286,10 +355,46 @@ function browserClass() {
       this._autoOffer();
     }
 
+    /**
+     * The effects' shelf (VFX) into data, read as the others are: title — the name, published — the day it came; found
+     * by its names in every language and by its Sequencer key. null — the site does not open it to this visitor.
+     */
+    _fxShelf(shelf, data = this.data) {
+      if (!data) return;
+      if (shelf) {
+        for (const r of shelf.items) {
+          r.vfx = true;
+          r.title = r.name;
+          // NEW counts from the day it turned «Available» (opened); a «soon» one keeps the day it came, for the order.
+          r.published = String((r.soon ? r.added : r.opened ?? r.added) ?? "").slice(0, 10);
+          r.search = `${Object.values(r.names ?? {}).join(" ")} ${r.key ?? ""}`;
+          index(r);
+        }
+      }
+      data.vfx = shelf ?? null;
+      data.facets.vfx = Array.isArray(shelf?.facets) ? shelf.facets : [];
+    }
+
     async _refreshMe() {
-      this.me = await fetchMe().catch(() => null);
+      // The effects' shelf comes again with the visitor: its flags (access, soonAccess) are his own — a guest gets it
+      // too since 30.11.2026, without them. A request that failed (undefined) leaves the shelf as it was.
+      const [me, vfx] = await Promise.all([fetchMe().catch(() => null), loadVfx().catch(() => undefined)]);
+      this.me = me;
+      if (this.data && vfx !== undefined) {
+        this.fxw?.close();
+        this._fxShelf(vfx);
+        if (!vfx && this.s.pane === "vfx") this.s.pane = "catalog";
+      }
       this._paintAccount();
       this._repaint();
+    }
+
+    /** The installed effects changed: their buttons are asked again, the marks on the cards and the window repainted. */
+    _fxChanged() {
+      if (!this.root) return;
+      for (const k of [...this.dl.keys()]) if (k.startsWith("fx:") && this.dl.get(k)?.state !== "busy") this.dl.delete(k);
+      this.fxw?.repaint();
+      this._paintDl();
     }
 
     /** The visitor changed (signed in or out, a promotion ran out): everything that paints by him, again. */
@@ -297,6 +402,7 @@ function browserClass() {
       if (!this.root) return;
       if (this.page) { this.page.view?.paint(); this._paintDl(this._$("main.release")); }
       else this._render({ keep: true });
+      this.fxw?.repaint();
       this._paintPrefs();
     }
 
@@ -324,6 +430,12 @@ function browserClass() {
           ev.preventDefault();
           const r = this.data?.tokens.find((x) => x.key === el.dataset.key);
           if (r) this.tk.open(r);
+          break;
+        }
+        case "fx": {
+          ev.preventDefault();
+          const r = this._fx(el.dataset.key);
+          if (r) this.fxw.open(r);
           break;
         }
         case "tag": {
@@ -415,7 +527,7 @@ function browserClass() {
       else {
         const { pane = "catalog", tags = [], q = "", setting = "" } = target.shelf;
         const s = this.s;
-        s.pane = PANES.includes(pane) ? pane : "catalog";
+        s.pane = PANES.includes(pane) && (pane !== "vfx" || this.data.vfx) ? pane : "catalog";
         s.q = q;
         s.tags = new Set(tags);
         s.setting = s.pane === "catalog" ? setting : "";
@@ -459,6 +571,7 @@ function browserClass() {
       if (!r) return;
       this._closePage();
       this.tk?.close();
+      this.fxw?.close();
       const view = (kind === "map" ? mapPage : backdropPage)(r, {
         base: base(), me: () => this._me(), maps: d.maps, backdrops: d.backdrops, scroller: () => this._scroller(),
       });
@@ -497,27 +610,45 @@ function browserClass() {
     }
 
     _showPane(next) {
-      if (!PANES.includes(next)) return;
+      if (!PANES.includes(next) || (next === "vfx" && !this.data?.vfx)) return;
       const s = this.s;
       this._closePage();
       this._swapFilters(s.pane, next);
       if (next !== "catalog") s.setting = "";
       s.pane = next;
-      // What travelled from the other shelf and shows nothing here is dropped — an empty grid reads as broken.
-      if (next !== "tokens" && s.tags.size && this.data && !this._selected().length) s.tags.clear();
+      // What travelled from the other shelf and shows nothing here is dropped — an empty grid reads as broken. On «Your
+      // exclusives» the tags stay, as on the site: the empty grid says what was looked for and offers the way out.
+      if (next !== "tokens" && next !== "exclusives" && s.tags.size && this.data && !this._selected().length) s.tags.clear();
       this._render();
       this._scroller()?.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     _shelf(pane = this.s.pane) {
-      return pane === "tokens" ? (this.data?.tokens ?? []) : pane === "backdrops" ? (this.data?.backdrops ?? []) : (this.data?.maps ?? []);
+      return pane === "tokens" ? (this.data?.tokens ?? []) : pane === "backdrops" ? (this.data?.backdrops ?? [])
+        : pane === "vfx" ? (this.data?.vfx?.items ?? []) : (this.data?.maps ?? []);
+    }
+
+    /**
+     * «Your exclusives» (the site's isMine): the monthly exclusives this visitor was paying for in the month they came
+     * out, plus anything opened by a purchase code or the 4K bonus. They stay his after he stops paying: the circle reads
+     * the windows he paid in (grants[…].pay.spans), not whether he pays today — the server decides the same way.
+     */
+    _isMine(r) {
+      const me = this._me();
+      return (!!r.exclusive && inCircle(r, me)) || codeOwned(r, me);
+    }
+
+    _myExclusives() {
+      return (this.data?.maps ?? []).filter((r) => this._isMine(r));
     }
 
     _selected() {
       const s = this.s;
       const q = fold(s.q);
       const setting = s.setting.toLowerCase();
+      const mine = s.pane === "exclusives";
       return this._shelf().filter((r) => {
+        if (mine && !this._isMine(r)) return false;
         for (const t of s.tags) if (!r.tags.includes(t)) return false;
         if (setting && !(r.settings ?? []).some((x) => x.toLowerCase() === setting)) return false;
         return !q || r._hay.includes(q);
@@ -537,10 +668,16 @@ function browserClass() {
       const msg = root.querySelector(".ab-msg");
       const empty = root.querySelector(".empty");
       const more = root.querySelector(".more");
+      // A pane with nothing behind it falls back to the maps: «Your exclusives» left to a guest (signed out, or a token the
+      // site revoked) would be an empty shelf behind a hidden tab (the site's render()). Only once the maps are here — an
+      // empty catalogue holds no exclusives for anyone.
+      if (s.pane === "exclusives" && this.data?.maps?.length && !this._me().signedIn && !this._myExclusives().length) s.pane = "catalog";
       const shelf = SHELF[s.pane];
       this._paintPanes();
-      root.querySelector(".ab-q").placeholder = L(s.pane === "tokens" ? "searchTokens" : "searchMaps");
-      grid.classList.toggle("tkgrid", s.pane === "tokens");
+      // The purchase code — on «Your exclusives», signed in only.
+      root.querySelector(".ab-redeem").hidden = !(s.pane === "exclusives" && this._me().signedIn);
+      root.querySelector(".ab-q").placeholder = L(s.pane === "tokens" ? "searchTokens" : s.pane === "vfx" ? "searchVfx" : "searchMaps");
+      grid.classList.toggle("tkgrid", s.pane === "tokens" || s.pane === "vfx");
       for (const card of grid.children) teardown(card);
       grid.replaceChildren();
 
@@ -596,7 +733,15 @@ function browserClass() {
     }
 
     _paintPanes() {
+      const ex = this._myExclusives().length;
       for (const b of this.root.querySelectorAll(".panes [data-pane]")) {
+        if (b.dataset.pane === "vfx") b.hidden = !this.data?.vfx;
+        // Signed in, «Your exclusives» is always there, even at nought: the purchase code is typed there, and whoever
+        // bought one map without a membership sits at nought until he does. A guest sees it only holding some (the site).
+        if (b.dataset.pane === "exclusives") {
+          b.hidden = ex === 0 && !this._me().signedIn;
+          b.querySelector(".excount").textContent = ex ? ` (${ex})` : "";
+        }
         const on = b.dataset.pane === this.s.pane;
         b.classList.toggle("on", on);
         b.setAttribute("aria-selected", String(on));
@@ -659,6 +804,9 @@ function browserClass() {
       const name = s.rows.flatMap((r) => r.settings ?? []).find((x) => x.toLowerCase() === s.setting.toLowerCase()) ?? s.setting;
       set.innerHTML = `<span class="setlabel">${esc(L("setting"))}</span> <span class="setname">${esc(name)}</span><i aria-hidden="true">×</i>`;
       line.replaceChildren(...nodes, set);
+      // No count on «Your exclusives» at all (the owner on the site, 03.10.2026): «0 releases made without AI» over an
+      // empty list read as a joke.
+      line.hidden = s.pane === "exclusives";
     }
 
     _renderFacets(rows) {
@@ -698,6 +846,8 @@ function browserClass() {
       const showall = this._$(".showall");
       showall.hidden = more <= 0;
       showall.textContent = s.showAllFacets ? L("fewerTags") : L("moreTags", { n: more });
+      // A shelf with no tags at all has no «Filter by tag» either (the site, on the effects' shelf).
+      this._$(".side .head").hidden = s.pane === "vfx" && !facets.length;
     }
 
     // ── An empty result is not a dead end ──
@@ -706,7 +856,7 @@ function browserClass() {
       const s = this.s;
       const folded = fold(q);
       const here = this._shelf();
-      const there = s.pane === "tokens" ? [] : s.pane === "backdrops" ? this.data.maps : this.data.backdrops;
+      const there = s.pane === "tokens" || s.pane === "vfx" ? [] : s.pane === "backdrops" ? this.data.maps : this.data.backdrops;
       if (q && /[а-яё]/i.test(q)) {
         const asEn = fold(fromRuLayout(q));
         const n = rowsFor(here, asEn, new Set()).length;
@@ -737,7 +887,8 @@ function browserClass() {
       if (s.q) bits.push(L("empty.q", { q: s.q }));
       if (s.tags.size) bits.push([...s.tags].join(" + "));
       if (s.setting) bits.push(L("empty.setting", { name: s.setting }));
-      this._$(".ab-emptymsg").textContent = bits.length ? L(`empty.match.${shelf}`, { bits: bits.join(L("empty.and")) }) : L("empty.none");
+      this._$(".ab-emptymsg").textContent = bits.length ? L(`empty.match.${shelf}`, { bits: bits.join(L("empty.and")) })
+        : L(s.pane === "exclusives" ? "empty.exclusives" : "empty.none");
 
       const hint = this._$(".ab-emptyhint");
       const r = s.q ? this._rescueFor(s.q) : null;
@@ -762,7 +913,7 @@ function browserClass() {
       grid.replaceChildren();
       const fresh = this._shelf().filter((x) => !x.exclusive || inCircle(x, this._me())).slice().sort(byDate).slice(0, 6);
       box.hidden = fresh.length === 0;
-      grid.classList.toggle("tkgrid", s.pane === "tokens");
+      grid.classList.toggle("tkgrid", s.pane === "tokens" || s.pane === "vfx");
       if (fresh.length) {
         box.querySelector("h3").textContent = L(`rescue.newest.${shelf}`);
         grid.append(...fresh.map((x) => cardOf(x, (t) => s.tags.has(t))));
@@ -825,6 +976,17 @@ function browserClass() {
       const dir = (key) => `<label class="ab-dir"><span>${esc(L(`prefs.${key === "backdropsDir" ? "backdrops" : "tokens"}`))}</span>`
         + `<input type="text" data-pref="${key}" value="${esc(game.settings.get(MODULE_ID, key))}" spellcheck="false">`
         + `<button type="button" class="ab-pick" data-ab="pickdir" data-pref="${key}" aria-label="${esc(L("prefs.browse"))}"><i class="fa-solid fa-folder-open"></i></button></label>`;
+      // VFX — the fourth column (the owner, 16.11.2026): «Auto-download» can be on only under «Notify», the presets
+      // only while Automated Animations is active; a switch that cannot be on shows off and does not answer.
+      const tick = (key, can) => `<label class="ab-radio ab-tick${can ? "" : " off"}"><input type="checkbox" data-pref="${key}"`
+        + `${can && game.settings.get(MODULE_ID, key) ? " checked" : ""}${can ? "" : " disabled"}><span>${esc(L(`prefs.${key}`))}</span></label>`;
+      const vfxCol = this.data?.vfx ? `
+        <div class="ab-pcol ab-vfxcol">
+          <h3>${esc(L("tab.vfx"))}</h3>
+          ${tick("vfxNotify", true)}
+          ${tick("vfxAuto", game.settings.get(MODULE_ID, "vfxNotify"))}
+          ${tick("vfxPresets", aaActive())}
+        </div>` : "";
       box.innerHTML = `
         <div class="ab-pcol">
           <h3>${esc(L("prefs.limits"))}</h3>
@@ -846,7 +1008,7 @@ function browserClass() {
             + `<span>${esc(L("auto.pref"))}</span></label></div>
           ${dir("backdropsDir")}
           ${dir("tokensDir")}
-        </div>`;
+        </div>${vfxCol}`;
     }
 
     async _onChange(ev) {
@@ -857,6 +1019,13 @@ function browserClass() {
         await game.settings.set(MODULE_ID, "autoDownload", t.checked);
         // Just turned on: what is waiting is offered now, not at the next opening.
         if (t.checked) { this._autoAsked = false; this._autoOffer(); }
+      } else if (["vfxNotify", "vfxAuto", "vfxPresets"].includes(t.dataset?.pref)) {
+        await game.settings.set(MODULE_ID, t.dataset.pref, t.checked);
+        this._paintPrefs();      // «Auto-download» follows «Notify»
+        this.fxw?.repaint();     // the preset's line in the effect's window
+        // Just turned on: what it is for is done now, not at the next load.
+        if (t.checked && t.dataset.pref === "vfxPresets") ensurePresets().catch((e) => console.warn("ADMaps Browser | Automated Animations presets:", e));
+        else if (t.checked) checkVfx();
       } else if (t.dataset?.pref) await this._setDir(t.dataset.pref, t.value);
     }
 
@@ -886,11 +1055,21 @@ function browserClass() {
     _map(release) { return this.data?.maps.find((x) => x.release === release) ?? null; }
     _backdrop(slug) { return this.data?.backdrops.find((x) => x.backdrop === slug) ?? null; }
     _token(key) { return this.data?.tokens.find((x) => x.key === key) ?? null; }
+    _fx(id) { return this.data?.vfx?.items.find((x) => x.id === id) ?? null; }
 
     /** Every download button under scope as its thing stands: its own words, busy with a percentage, or done (a map —
      *  «Open», to its scene; the rest — ✓). */
     _paintDl(scope = this.root) {
       for (const b of scope?.querySelectorAll("[data-dl]") ?? []) this._paintButton(b);
+      // On an effect's card: ✓ — installed, «Update» — the site has a newer version of it.
+      for (const m of scope?.querySelectorAll("[data-fxmark]") ?? []) {
+        const r = this._fx(m.dataset.fxmark);
+        const st = r ? fxState(r) : "none";
+        m.hidden = st === "none";
+        m.classList.toggle("upd", st === "update");
+        m.innerHTML = st === "update" ? `<span>${esc(L("fx.update"))}</span>` : st === "done" ? CHECK_ICON : "";
+        if (st === "done") m.setAttribute("aria-label", L("fx.installed")); else m.removeAttribute("aria-label");
+      }
     }
 
     _paintKey(key) {
@@ -917,6 +1096,9 @@ function browserClass() {
       if (kind === "map") return `<span>${esc(L("dl.open"))}</span>`;
       if (kind === "bd") return `${CHECK_ICON}<span>${esc(file.toUpperCase())}</span>`;
       if (kind === "set") return `${CHECK_ICON}<span>${esc(L("dl.setDone"))}</span>`;
+      // анимированный токен (папка «существа»): после скачивания кнопка — «Применить на токен», как «Открыть» у карты
+      if (kind === "fx") return this._fx(key.split(":")[1])?.kind === "token"
+        ? `${TOKEN_ICON}<span>${esc(L("fx.apply"))}</span>` : `${CHECK_ICON}<span>${esc(L("fx.installed"))}</span>`;
       return CHECK_ICON;
     }
 
@@ -939,6 +1121,10 @@ function browserClass() {
           if (r && await probeToken(r, this._dir("tokensDir"))) st = { state: "done" };
         } else if (kind === "set") {
           if ((await registry()).sets[a] === this._dir("tokensDir")) st = { state: "done" };
+        } else if (kind === "fx") {
+          const r = this._fx(a);
+          await vfxRegistry();
+          if (r && fxState(r) === "done") st = { state: "done" };
         }
       } catch (_e) { /* unknown — as not there */ }
       if (this.dl.get(key)?.state !== "probing") return;   // a download began meanwhile
@@ -952,6 +1138,7 @@ function browserClass() {
       if (!key || st?.state === "busy") return;
       const [kind, a, b] = key.split(":");
       if (kind === "map") return this._takeMap(key, a, st);
+      if (kind === "fx" && st?.state === "done" && this._fx(a)?.kind === "token") return applyTokenFx(this._fx(a));
       if (st?.state === "done") return;
       if (kind === "bd") {
         const r = this._backdrop(a);
@@ -965,6 +1152,10 @@ function browserClass() {
         // The set's tokens are in the folder now: their own buttons are asked again.
         for (const k of [...this.dl.keys()]) if (k.startsWith(`tk:${a}/`) && this.dl.get(k)?.state !== "busy") this.dl.delete(k);
         this._paintDl();
+      } else if (kind === "fx") {
+        // The files into Data, the effect into Sequencer for everybody in the world, its preset into Automated Animations.
+        const r = this._fx(a);
+        if (r) await this._download(key, r.name, (p) => installVfx(r, p));
       }
     }
 
@@ -1216,6 +1407,7 @@ function browserClass() {
         ui.notifications.info(L("login.done", { name: esc(r.user?.name || L("account")) }));
         await this._refreshMe();
         this._autoOffer();
+        checkVfx();   // signed in: the new effects are told about (and downloaded) now, not at the next load
         return;
       }
       if (r.error) return this._loginFailed(r.error, r.message);
@@ -1244,6 +1436,38 @@ function browserClass() {
     async _signOut() {
       await signOut();
       await this._refreshMe();
+    }
+
+    // ── The purchase code on «Your exclusives» (the site's own field: /api/code, by this device's token) ──
+    async _redeem() {
+      const form = this._$(".ab-redeem");
+      if (!form) return;
+      const input = form.querySelector("input");
+      const btn = form.querySelector("button");
+      const msg = form.querySelector(".redeemmsg");
+      const code = input.value.trim();
+      if (!code || btn.disabled) return;
+      btn.disabled = true;
+      msg.className = "redeemmsg";
+      msg.textContent = L("redeem.checking");
+      let r;
+      try { r = await redeemCode(code); } catch (_e) { r = { error: "failed" }; }
+      if (!this.root) return;   // the window closed meanwhile
+      btn.disabled = false;
+      if (r.error) {
+        msg.classList.add("bad");
+        msg.textContent = L(`redeem.${r.error}`);
+        // A token the site no longer knows: the window signs out, as it does when /api/me says so.
+        if (r.error === "auth") this._refreshMe();
+        return;
+      }
+      // The cards repaint from the list the answer brings back, the count on the tab with them.
+      this.me = { ...(this.me ?? GUEST), codes: Array.isArray(r.codes) ? r.codes : (this.me?.codes ?? []) };
+      input.value = "";
+      msg.classList.add("ok");
+      const onShelf = (this.data?.maps ?? []).some((x) => x.release === r.release);
+      msg.textContent = L(r.already ? "redeem.already" : onShelf ? "redeem.unlocked" : "redeem.later", { title: r.title || r.release });
+      this._render({ keep: true });
     }
   };
   return _Browser;
