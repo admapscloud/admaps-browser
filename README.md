@@ -2,8 +2,8 @@
 
 To install the **ADMaps Browser** module:
 1. Go to the **Add-on Modules** tab in Foundry VTT.
-2. Paste the manifest link below into the **Manifest URL** field at the bottom.
-3. Click **Install**.
+2. Click **Install**.
+3. Paste the manifest link below into the **Manifest URL** field at the bottom.
 
 The module will be automatically downloaded and installed. Once complete, enable it in your world settings like any other module.
 
