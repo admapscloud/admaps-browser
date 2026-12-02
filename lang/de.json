@@ -211,6 +211,7 @@
   "ADMAPS_BROWSER.err.toobig": "Das Archiv ist größer als 4 GB.",
   "ADMAPS_BROWSER.err.broken": "Das Archiv kam nicht vollständig an.",
   "ADMAPS_BROWSER.err.upload": "Foundry hat die Datei {file} nicht angenommen.",
+  "ADMAPS_BROWSER.renamedLeftovers": "„{release}“: Die Dateinamen wurden aktualisiert, die Szenen nutzen jetzt die neuen. In {dir} liegen noch {n} alte Dateien mit „~“ – sie werden nicht mehr gebraucht und können gelöscht werden.",
   "ADMAPS_BROWSER.err.noScene": "Im Ordner des Releases gibt es keine Szenen-JSON.",
   "ADMAPS_BROWSER.err.network": "Keine Verbindung zu admaps.cloud.",
   "ADMAPS_BROWSER.account": "ADMaps-Konto",

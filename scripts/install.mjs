@@ -142,6 +142,13 @@ async function saveRegistry() {
   await filePicker().uploadPersistent(MODULE_ID, "", file, {}, { notify: false });
 }
 
+/**
+ * A version's name before 02.12.2026: its mark rode behind «~» (Boss~left), now behind «__» (Boss__left) — Foundry 14
+ * on Windows refuses every path with «~». A release downloaded before has the old names in Data and in its scenes.
+ */
+const MARK_RE = /__([A-Za-z0-9_]+)$/;
+export const legacySlug = (slug) => String(slug ?? "").replace(MARK_RE, "~$1");
+
 /** The release's own folder, by the site's layout: _ADMaps/<theme — the first tag>/<name before «--»>. */
 export function mapDir(r) {
   const v = r?.versions?.[0];
@@ -156,8 +163,15 @@ export async function probeMap(r) {
   if (!v) return null;
   const known = R.maps[r.release];
   if (known && await exists(`${known.dir}/${v.slug}.${ext(known.fmt)}`)) return known;
+  // Downloaded under the old names («~mark») — still there to open. Foundry 14 on Windows does not give such a file
+  // out (its HEAD is a 400), so there the release counts as not downloaded: it comes anew under the new names.
+  const old = legacySlug(v.slug);
+  if (old !== v.slug && known && await exists(`${known.dir}/${old}.${ext(known.fmt)}`)) return { ...known, legacy: true };
   const dir = mapDir(r);
-  for (const fmt of ["webm", "webp"]) if (await exists(`${dir}/${v.slug}.${fmt}`)) return { fmt, dir, byHand: true };
+  for (const fmt of ["webm", "webp"]) {
+    if (await exists(`${dir}/${v.slug}.${fmt}`)) return { fmt, dir, byHand: true };
+    if ((old !== v.slug) && await exists(`${dir}/${old}.${fmt}`)) return { fmt, dir, byHand: true, legacy: true };
+  }
   return null;
 }
 
@@ -285,13 +299,19 @@ function placeScenes(r, roots, fmt, legacy) {
     const have = scenesOf(r);
     const keys = new Set(roots.map((j) => stem(j.path)));
     const versions = new Set((r.versions ?? []).map((v) => v.slug));
-    const free = have.filter((s) => !keys.has(sceneKey(s)) && !versions.has(sceneKey(s)));
+    // A scene keyed by a version's old name («~mark», before 02.12.2026) is that version's scene, not a free one.
+    const olds = new Set([...keys, ...versions].map(legacySlug));
+    const free = have.filter((s) => !keys.has(sceneKey(s)) && !versions.has(sceneKey(s)) && !olds.has(sceneKey(s)));
     const own = legacy ?? stem(roots[0]?.path);
     const bearers = (s) => roots.filter((q) => q.data.name === s.name).length;
     let first = null;
     for (const [i, j] of roots.entries()) {
       const key = stem(j.path);
       let scene = have.find((s) => sceneKey(s) === key);
+      if (!scene && (legacySlug(key) !== key)) {
+        scene = have.find((s) => sceneKey(s) === legacySlug(key)) ?? null;
+        if (scene) await scene.update({ [`flags.${MODULE_ID}.scene`]: key });
+      }
       if (!scene) {
         const old = free.find((s) => s.name === j.data.name && (sceneKey(s) || key === own || bearers(s) === 1))
           ?? (key === own ? free.find((s) => !sceneKey(s) && !bearers(s)) : null);
@@ -333,14 +353,22 @@ export async function openScene(r, info) {
 async function repointScenes(r, dir, was, to) {
   const scenes = scenesOf(r);
   const moving = (s) => { const from = s.getFlag(MODULE_ID, "fmt") ?? was; return from && ext(from) !== ext(to); };
-  if (!scenes.some(moving)) return;
+  // 02.12.2026: the site renamed the version marks «~mark» → «__mark». A scene still naming the old files follows them —
+  // any extension: the picture, its JSON, a variation. The old files stay in Data beside (core gives a module no way to
+  // delete a file; the caller names them).
+  const renames = (r.versions ?? []).map((v) => [`${dir}/${legacySlug(v.slug)}.`, `${dir}/${v.slug}.`]).filter(([a, b]) => a !== b);
+  const naming = (s) => renames.length > 0 && ((t) => renames.some(([a]) => t.includes(a)))(safeDecode(JSON.stringify(s._source)));
+  const todo = scenes.filter((s) => moving(s) || naming(s));
+  if (!todo.length) return;
   const there = await Promise.all(r.versions.map((v) => exists(`${dir}/${v.slug}.${ext(to)}`)));
   const slugs = r.versions.filter((_v, i) => there[i]).map((v) => v.slug);
-  for (const scene of scenes.filter(moving)) {
+  for (const scene of todo) {
     const from = scene.getFlag(MODULE_ID, "fmt") ?? was;
+    const reformat = moving(scene);
     const swap = (s) => {
       let t = String(s ?? "");
-      for (const sl of slugs) t = t.replaceAll(`${dir}/${sl}.${ext(from)}`, `${dir}/${sl}.${ext(to)}`);
+      for (const [a, b] of renames) t = t.replaceAll(a, b);
+      if (reformat) for (const sl of slugs) t = t.replaceAll(`${dir}/${sl}.${ext(from)}`, `${dir}/${sl}.${ext(to)}`);
       return t;
     };
     const upd = { [`flags.${MODULE_ID}`]: { release: r.release, fmt: to } };
@@ -354,6 +382,9 @@ async function repointScenes(r, dir, was, to) {
     if (Array.isArray(cfg?.variations)) {
       upd[`flags.${SWITCH}.config.variations`] = cfg.variations.map((v) => (typeof v?.file === "string" ? { ...v, file: swap(safeDecode(v.file)) } : v));
     }
+    // the JSON whose surroundings are on the scene (ADMaps Tools' variations) — renamed with it
+    const env = scene.flags?.[SWITCH]?.currentEnv;
+    if (typeof env === "string" && swap(safeDecode(env)) !== safeDecode(env)) upd[`flags.${SWITCH}.currentEnv`] = swap(safeDecode(env));
     await scene.update(upd);
     if (onLevels) {
       const levels = [];
@@ -436,7 +467,30 @@ export async function installMap(r, { fmt, base, onProgress }) {
   // The scenes already in this world keep their tokens: only their pictures move to the new files.
   await repointScenes(r, dir, was?.fmt, installed);
   await placeScenes(r, roots, installed, noted ? stem(noted) : undefined);
+  await noteLeftovers(r, dir);
   return { fmt: installed, dir };
+}
+
+/**
+ * The files the release had under its old names («~mark», before 02.12.2026) are still in its folder: the download
+ * brought the new ones and the scenes moved to them, but core gives a module no way to delete a file. The visitor is
+ * told how many and where (a folder listing shows them even where Foundry 14 for Windows does not give them out).
+ */
+async function noteLeftovers(r, dir) {
+  const olds = new Set((r.versions ?? []).filter((v) => legacySlug(v.slug) !== v.slug).map((v) => legacySlug(v.slug)));
+  if (!olds.size) return;
+  const found = [];
+  const look = async (d, depth) => {
+    let res = null;
+    try { res = await filePicker().browse("data", enc(d)); } catch (_e) { return; }
+    for (const f of res?.files ?? []) if (olds.has(stem(f))) found.push(safeDecode(f));
+    if (depth > 0) for (const sub of res?.dirs ?? []) await look(safeDecode(sub), depth - 1);
+  };
+  await look(dir, 1);
+  if (found.length) {
+    console.info(`${MODULE_ID} | old files of «${r.release}», no longer used:`, found);
+    ui.notifications.info(L("renamedLeftovers", { release: r.title ?? r.release, n: found.length, dir }), { permanent: true });
+  }
 }
 
 /** A backdrop's file (webp or webm) into the backdrops folder. */

@@ -213,6 +213,7 @@
   "ADMAPS_BROWSER.err.toobig": "O arquivo passa de 4 GB.",
   "ADMAPS_BROWSER.err.broken": "O arquivo não chegou inteiro.",
   "ADMAPS_BROWSER.err.upload": "O Foundry não aceitou o arquivo {file}.",
+  "ADMAPS_BROWSER.renamedLeftovers": "«{release}»: os nomes dos arquivos foram atualizados e as cenas passaram a usar os novos. Em {dir} ficaram {n} arquivos antigos com «~» — não são mais necessários, você pode apagá-los.",
   "ADMAPS_BROWSER.err.noScene": "Não há JSON de cena na pasta do lançamento.",
   "ADMAPS_BROWSER.err.network": "Sem conexão com o admaps.cloud.",
   "ADMAPS_BROWSER.account": "Conta ADMaps",

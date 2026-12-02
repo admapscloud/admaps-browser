@@ -199,6 +199,11 @@ export async function registerVfx() {
   const any = Object.keys(entries).some((k) => k !== "_templates");
   if (!any && !DB.entries?.[NAMESPACE]) return false;   // nothing of ours, nothing to replace
   try {
+    // Sequencer 4 processes EVERY path ever flattened under the namespace (Database#_processEntries) — the paths of
+    // a previous registration (a removed VFX, the old list) made it throw and leave «adm» empty. Drop them first.
+    const pre = `${NAMESPACE}.`;
+    if (Array.isArray(DB.flattenedEntries)) DB.flattenedEntries = DB.flattenedEntries.filter((e) => !String(e).startsWith(pre));
+    if (Array.isArray(DB.flattenedEntriesAdvanced)) DB.flattenedEntriesAdvanced = DB.flattenedEntriesAdvanced.filter((e) => !String(e?.path ?? "").startsWith(pre));
     DB.registerEntries(NAMESPACE, entries, false, true);
     return true;
   } catch (e) {

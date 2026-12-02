@@ -203,6 +203,7 @@
   "ADMAPS_BROWSER.err.toobig": "아카이브가 4 GB를 넘습니다.",
   "ADMAPS_BROWSER.err.broken": "아카이브가 끝까지 도착하지 않았습니다.",
   "ADMAPS_BROWSER.err.upload": "Foundry가 {file} 파일을 받지 않았습니다.",
+  "ADMAPS_BROWSER.renamedLeftovers": "«{release}»: 파일 이름이 바뀌었고 장면이 새 파일을 쓰도록 옮겨졌습니다. {dir}에 «~»가 붙은 옛 파일 {n}개가 남아 있습니다. 더 이상 쓰이지 않으니 지워도 됩니다.",
   "ADMAPS_BROWSER.err.noScene": "릴리스 폴더에 장면 JSON이 없습니다.",
   "ADMAPS_BROWSER.err.network": "admaps.cloud에 연결할 수 없습니다.",
   "ADMAPS_BROWSER.account": "ADMaps 계정",

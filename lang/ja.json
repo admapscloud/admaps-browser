@@ -203,6 +203,7 @@
   "ADMAPS_BROWSER.err.toobig": "アーカイブが 4 GB を超えています。",
   "ADMAPS_BROWSER.err.broken": "アーカイブが最後まで届きませんでした。",
   "ADMAPS_BROWSER.err.upload": "Foundry がファイル {file} を受け付けませんでした。",
+  "ADMAPS_BROWSER.renamedLeftovers": "「{release}」：ファイル名を更新し、シーンを新しいファイルに切り替えました。{dir} に「~」付きの古いファイルが {n} 個残っています。もう使われていないので削除できます。",
   "ADMAPS_BROWSER.err.noScene": "リリースのフォルダーにシーンの JSON がありません。",
   "ADMAPS_BROWSER.err.network": "admaps.cloud に接続できません。",
   "ADMAPS_BROWSER.account": "ADMaps アカウント",

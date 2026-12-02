@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.7
+- Map file names: a version's mark now follows «__» instead of «~» (`…-Ship__Main_Move.webm`, was `…-Ship~Main_Move.webm`)
+  — Foundry 14 on Windows does not open a file with «~» in its name. Download a map again and your scenes that used the
+  old files move to the new ones: their tokens and variations stay, no scene is made twice. The module then says how
+  many old «~» files are left in the map's folder and where — nothing uses them any more, you can delete them.
+- On Foundry 13 a map downloaded before still counts as downloaded (its old files open there); on Foundry 14 for
+  Windows it counts as not downloaded and comes anew under the new names.
+- Version captions read both spellings.
+- VFX on Foundry 14 (Sequencer 4): registering the effects again no longer leaves the `adm` namespace empty.
+
 ## 0.1.6
 - **VFX** — a new shelf between Maps and Backdrops: animated effects for Sequencer and Automated Animations, open to
   everyone to browse. An effect opens in its own window with its demo, its Sequencer key and its preset. **Download**

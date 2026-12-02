@@ -203,6 +203,7 @@
   "ADMAPS_BROWSER.err.toobig": "压缩包超过 4 GB。",
   "ADMAPS_BROWSER.err.broken": "压缩包没有完整到达。",
   "ADMAPS_BROWSER.err.upload": "Foundry 没有接受文件 {file}。",
+  "ADMAPS_BROWSER.renamedLeftovers": "「{release}」：文件名已更新，场景已改用新文件。{dir} 中还剩 {n} 个带「~」的旧文件——已不再需要，可以删除。",
   "ADMAPS_BROWSER.err.noScene": "发布文件夹中没有场景 JSON。",
   "ADMAPS_BROWSER.err.network": "无法连接 admaps.cloud。",
   "ADMAPS_BROWSER.account": "ADMaps 账户",

@@ -47,9 +47,9 @@ function setsOf(r) {
   return { fi: 0, fv: n(r?.sizes?.webm), fx: 0, ki: 0, kv: n(r?.sizes?.["4k"]) };
 }
 
-/** A version's caption: its tags and the variant after «~» (Boss~left → «Dungeons · Lair · Boss · left»). */
+/** A version's caption: its tags and the variant after «__» — «~» in old names (Boss__left → «Dungeons · Lair · Boss · left»). */
 function versionLabel(v) {
-  const variant = /~([A-Za-z0-9_]+)$/.exec(v?.slug ?? "")?.[1]?.replaceAll("_", " ");
+  const variant = /(?:~|__)([A-Za-z0-9_]+)$/.exec(v?.slug ?? "")?.[1]?.replaceAll("_", " ");
   return [...(v?.tags ?? []), ...(variant ? [variant] : [])].join(" · ");
 }
 

@@ -227,6 +227,7 @@
   "ADMAPS_BROWSER.err.toobig": "Архив больше 4 ГБ.",
   "ADMAPS_BROWSER.err.broken": "Архив пришёл не целиком.",
   "ADMAPS_BROWSER.err.upload": "Foundry не принял файл {file}.",
+  "ADMAPS_BROWSER.renamedLeftovers": "«{release}»: имена файлов обновлены, сцены переведены на новые. В папке {dir} остались старые файлы с «~» ({n} шт.) — они больше не нужны, их можно удалить.",
   "ADMAPS_BROWSER.err.noScene": "В папке релиза нет JSON сцены.",
   "ADMAPS_BROWSER.err.network": "Нет связи с admaps.cloud.",
   "ADMAPS_BROWSER.account": "Учётка ADMaps",
