@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.8
+- VFX that stay on a token (a swarm shield and the like) load with the world every time: the `adm` effects are now
+  registered before Sequencer brings back the scene's lasting effects. Before, such an effect could fail to load
+  («Invalid Asset» in the console) and stay invisible until the scene was opened again.
+- Foundry 14: **Restore image** on an animated token no longer warns in the console that the «-=» form is no longer
+  supported.
+
 ## 0.1.7
 - Map file names: a version's mark now follows «__» instead of «~» (`…-Ship__Main_Move.webm`, was `…-Ship~Main_Move.webm`)
   — Foundry 14 on Windows does not open a file with «~» in its name. Download a map again and your scenes that used the

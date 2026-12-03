@@ -189,12 +189,20 @@ export async function registerVfx() {
   let entries = entriesOf(installed);
   // The owner's own module «ADMaps FX» (never published; on its way out) registers the same namespace from its own
   // folder. While it is active its entries stay underneath, so nothing it gives is lost when this one registers.
+  // Its database is taken from its API without waiting: at load this runs inside Sequencer's «sequencerReady», and
+  // Sequencer sets up the scene's persistent effects right after that call — an await here let them start before
+  // «adm» held this list, and an effect keyed only here failed to load («Invalid Asset»). The import is only for an
+  // older ADMaps FX without the API.
   // TODO: remove with the module.
-  if (game.modules.get("admaps-fx")?.active) {
-    try {
-      const fx = await import(foundry.utils.getRoute("modules/admaps-fx/scripts/admaps-fx.mjs"));
-      if (fx?.ADMFX_DATABASE) entries = foundry.utils.mergeObject(foundry.utils.deepClone(fx.ADMFX_DATABASE), entries);
-    } catch (_e) { /* as if it were not there */ }
+  const fxModule = game.modules.get("admaps-fx");
+  if (fxModule?.active) {
+    let fxDb = fxModule.api?.database ?? null;
+    if (!fxDb) {
+      try {
+        fxDb = (await import(foundry.utils.getRoute("modules/admaps-fx/scripts/admaps-fx.mjs")))?.ADMFX_DATABASE ?? null;
+      } catch (_e) { /* as if it were not there */ }
+    }
+    if (fxDb) entries = foundry.utils.mergeObject(foundry.utils.deepClone(fxDb), entries);
   }
   const any = Object.keys(entries).some((k) => k !== "_templates");
   if (!any && !DB.entries?.[NAMESPACE]) return false;   // nothing of ours, nothing to replace
@@ -478,6 +486,12 @@ export function tokenSpec(t) {
 
 const TOKEN_FLAG = "tokenFx";   // on the token: { id, was: { what the token had before } } — to give it back
 
+/** An update that takes one of this module's flags off. Foundry 14 deletes a key by the `_del` value and warns about
+ *  the old «-=» form on every update; 12–13 know only «-=». */
+const unsetFlag = (key) => (Number(game.release?.generation) >= 14 && globalThis._del
+  ? { [`flags.${MODULE_ID}.${key}`]: globalThis._del }
+  : { [`flags.${MODULE_ID}.-=${key}`]: null });
+
 /** The selected tokens on the scene, or a warning. */
 function chosenTokens() {
   const list = (globalThis.canvas?.tokens?.controlled ?? []).map((t) => t.document).filter((d) => d?.isOwner);
@@ -518,7 +532,7 @@ export async function revertTokenFx() {
     await d.update({
       "texture.src": w.src, "texture.scaleX": w.scaleX, "texture.scaleY": w.scaleY,
       "ring.enabled": w.ring, "ring.subject.scale": w.subject, lockRotation: w.lockRotation,
-      [`flags.${MODULE_ID}.-=${TOKEN_FLAG}`]: null,
+      ...unsetFlag(TOKEN_FLAG),
     });
     n++;
   }
