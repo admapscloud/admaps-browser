@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.9
+- Update right from the world: the update window now has an **Update** button. The world shuts down, the new version
+  is installed and the world starts again (Foundry installs modules only while no world is open); then you log in again
+  — about half a minute. Connected players are disconnected for it, the window says how many. The server's
+  administrator password is asked only if the server has one. ADMaps Tools and ADMaps Pathfinder share the same window:
+  one window and one restart for all of them. On The Forge modules are updated from its own panel. The window also says
+  how to update by hand: the Update button in Setup, or the manifest URL — a click copies it («Copied»), for when
+  Setup's Update button does not take.
+
 ## 0.1.8
 - VFX that stay on a token (a swarm shield and the like) load with the world every time: the `adm` effects are now
   registered before Sequencer brings back the scene's lasting effects. Before, such an effect could fail to load

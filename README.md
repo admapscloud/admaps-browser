@@ -91,8 +91,13 @@ Browsing them is open to everyone; downloading takes a $10+ tier or Big Boss.
 
 ## Updates
 
-When a newer ADMaps Browser release is out, the GM gets a window on load: the installed and the new version and how to
-update. **Don't show again** hides it until the next release; the module setting **Update notice** turns it off.
+When a newer ADMaps Browser release is out, the GM gets a window on load: the installed and the new version and an
+**Update** button that installs it right from the world — the world shuts down, the new version is installed and the
+world starts again (Foundry installs modules only while no world is open), then you log in again; about half a minute,
+connected players are disconnected for it. The server's administrator password is asked only if it has one. The window
+is shared with ADMaps Tools and ADMaps Pathfinder: one window, one restart for all of them. On The Forge modules are
+updated from its own panel. **Don't show these versions again** hides it until the next release; the module setting
+**Update notice** turns it off.
 
 ## Languages
 
