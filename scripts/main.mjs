@@ -1,8 +1,8 @@
 // modules/admaps-browser/scripts/main.mjs
 // ADMaps Browser — maps, NPC tokens and backdrops from admaps.cloud inside Foundry (12, 13, 14).
-// Opened by the GM's button with the site's icon — in the left toolbar (with the Tokens tools; the default), in the
-// Scenes sidebar between «Create Scene» and «Create Folder», or both (the setting «buttonPlace»); from the module's
-// settings; or by game.modules.get("admaps-browser").api.open().
+// Opened by the GM's button with the site's icon — in the left toolbar (with the Tokens tools), in the Scenes sidebar
+// between «Create Scene» and «Create Folder», or both (the setting «buttonPlace»; both by default since 04.12.2026);
+// from the module's settings; or by game.modules.get("admaps-browser").api.open().
 
 import { MODULE_ID } from "./site.mjs";
 import { openBrowser, openerClass } from "./browser.mjs";
@@ -13,7 +13,7 @@ const ICON = `modules/${MODULE_ID}/assets/admaps.svg`;   // the site's own favic
 
 /** Is the button shown there: "controls" (the left toolbar) or "scenes" (the Scenes sidebar); «both» — in each. */
 function shows(where) {
-  let place = "controls";
+  let place = "both";
   try { place = game.settings.get(MODULE_ID, "buttonPlace"); } catch (_e) { /* not registered yet */ }
   return place === where || place === "both";
 }
@@ -57,10 +57,11 @@ Hooks.once("init", () => {
     scope: "client", config: true, type: Boolean, default: true,
   });
   game.settings.register(MODULE_ID, "updateSkip", { scope: "client", config: false, type: String, default: "" });
-  // Where the GM's button is (the owner, 22.10.2026): the left toolbar by default, the Scenes list, or both.
+  // Where the GM's button is (the owner, 22.10.2026): the left toolbar, the Scenes list, or both. Both by default (the
+  // owner, 04.12.2026); a choice someone made stays theirs.
   game.settings.register(MODULE_ID, "buttonPlace", {
     name: "ADMAPS_BROWSER.place.name",
-    scope: "client", config: true, type: String, default: "controls",
+    scope: "client", config: true, type: String, default: "both",
     choices: { controls: "ADMAPS_BROWSER.place.controls", scenes: "ADMAPS_BROWSER.place.scenes", both: "ADMAPS_BROWSER.place.both" },
     onChange: () => {
       // Both drawn again — the button comes or goes at once. 12 keeps its controls as an array and re-reads them in

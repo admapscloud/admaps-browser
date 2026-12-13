@@ -477,12 +477,21 @@ async function run() {
  * A token effect's settings: without them the video would not meet the token's ring the way it was drawn. scale —
  * the token's image scale (texture.scaleX/Y, the mirror kept), subject — ring.subject.scale (how the image sits in the
  * ring: its round cut on the inner edge of the ring's colour band), ring — the dynamic ring on, lockRotation — the
- * image does not turn with the token (drips hang down).
+ * image does not turn with the token (drips hang down). Only when the effect names them: anchorX/anchorY — the image's
+ * anchor (what point of the frame sits in the token's centre), width/height — the token's size in grid spaces.
  */
 export function tokenSpec(t) {
   const num = (v, d, lo, hi) => (Number.isFinite(Number(v)) && Number(v) >= lo && Number(v) <= hi ? Number(v) : d);
-  return { scale: num(t?.scale, 1, .1, 10), subject: num(t?.subject, 1, .1, 10), ring: t?.ring !== false, lockRotation: t?.lockRotation !== false };
+  const out = { scale: num(t?.scale, 1, .1, 10), subject: num(t?.subject, 1, .1, 10), ring: t?.ring !== false, lockRotation: t?.lockRotation !== false };
+  for (const [k, lo, hi] of TOKEN_EXTRA) {
+    const v = t?.[k] == null ? null : num(t[k], null, lo, hi);
+    if (v !== null) out[k] = v;
+  }
+  return out;
 }
+
+/** The optional settings: name, range, where the token keeps it. */
+const TOKEN_EXTRA = [["anchorX", -1, 2, "texture.anchorX"], ["anchorY", -1, 2, "texture.anchorY"], ["width", .5, 20, "width"], ["height", .5, 20, "height"]];
 
 const TOKEN_FLAG = "tokenFx";   // on the token: { id, was: { what the token had before } } — to give it back
 
@@ -510,9 +519,13 @@ export async function applyTokenFx(it) {
   for (const d of docs) {
     const sx = Math.sign(d.texture.scaleX || 1), sy = Math.sign(d.texture.scaleY || 1);
     const kept = d.getFlag(MODULE_ID, TOKEN_FLAG)?.was;   // already one of ours: the very first look stays the one to return to
-    const was = kept ?? { src: d.texture.src, scaleX: d.texture.scaleX, scaleY: d.texture.scaleY,
-      ring: d.ring.enabled, subject: d.ring.subject.scale, lockRotation: d.lockRotation };
+    const extraNow = { anchorX: d.texture.anchorX, anchorY: d.texture.anchorY, width: d.width, height: d.height };
+    const was = kept ? { ...extraNow, ...kept } : { src: d.texture.src, scaleX: d.texture.scaleX, scaleY: d.texture.scaleY,
+      ring: d.ring.enabled, subject: d.ring.subject.scale, lockRotation: d.lockRotation, ...extraNow };
+    // an effect that does not name a setting leaves the token's own — and gives back what the previous effect had changed
+    const extra = Object.fromEntries(TOKEN_EXTRA.map(([k, , , path]) => [path, spec[k] ?? was[k]]));
     await d.update({
+      ...extra,
       "texture.src": `${VFX_DIR}/${it.id}/${file}`, "texture.scaleX": sx * spec.scale, "texture.scaleY": sy * spec.scale,
       "ring.enabled": spec.ring, "ring.subject.scale": spec.subject, lockRotation: spec.lockRotation,
       [`flags.${MODULE_ID}.${TOKEN_FLAG}`]: { id: it.id, was },
@@ -530,6 +543,7 @@ export async function revertTokenFx() {
     const w = d.getFlag(MODULE_ID, TOKEN_FLAG)?.was;
     if (!w) continue;
     await d.update({
+      ...Object.fromEntries(TOKEN_EXTRA.filter(([k]) => w[k] != null).map(([k, , , path]) => [path, w[k]])),
       "texture.src": w.src, "texture.scaleX": w.scaleX, "texture.scaleY": w.scaleY,
       "ring.enabled": w.ring, "ring.subject.scale": w.subject, lockRotation: w.lockRotation,
       ...unsetFlag(TOKEN_FLAG),

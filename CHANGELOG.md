@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+- The ADMaps button is now in the Scenes list too by default, not only in the tools on the left (**Where to show the
+  button** → **Both**). If you chose a place for it before, your choice stays.
+- Animated tokens can now set the token's size and the image's anchor too (the kraken's head and tentacles);
+  **Restore image** gives both back.
+
 ## 0.1.9
 - Update right from the world: the update window now has an **Update** button. The world shuts down, the new version
   is installed and the world starts again (Foundry installs modules only while no world is open); then you log in again

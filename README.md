@@ -30,9 +30,9 @@ straight into your world, scene and all, and an effect straight into Sequencer.
 
 The GM opens it with the ADMaps icon:
 
-- in the tools on the left, with the token tools (the default);
+- in the tools on the left, with the token tools;
 - in the Scenes list, between **Create Scene** and **Create Folder**;
-- or both — the module setting **Where to show the button**.
+- or both (the default) — the module setting **Where to show the button**.
 
 It also opens from the module settings (**ADMaps Browser → Open**).
 
