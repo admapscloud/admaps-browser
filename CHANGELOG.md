@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+- VFX tab: the order is now new effects first, then the ones available earlier, and the SOON ones last — as on the
+  site. Before, SOON stood right under the new ones.
+
 ## 0.2.0
 - The ADMaps button is now in the Scenes list too by default, not only in the tools on the left (**Where to show the
   button** → **Both**). If you chose a place for it before, your choice stays.

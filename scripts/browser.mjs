@@ -55,8 +55,8 @@ const byVfxPos = (a, b) => {
 const siteOrder = (me) => (a, b) =>
   ((b.pinned ?? 0) - (a.pinned ?? 0))
   || (Number(isNew(b)) - Number(isNew(a)))
-  // «Soon» effects right under NEW, as on the site (the owner, 18.11.2026).
-  || (Number(!!b.soon) - Number(!!a.soon))
+  // «Soon» effects last, under the ones available now, as on the site (the owner, 24.12.2026).
+  || (Number(!!a.soon) - Number(!!b.soon))
   || (Number(promoLive(b, me)) - Number(promoLive(a, me)))
   || byVfxPos(a, b)
   || byDate(a, b);
