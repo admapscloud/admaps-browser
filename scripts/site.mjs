@@ -25,13 +25,22 @@ async function call(path, { method = "GET", body, auth = true } = {}) {
   return { status: res.status, data };
 }
 
+/** One of the site's catalogues: «catalog» (the maps), «tokens», «backdrops». */
+async function get(name) {
+  const res = await fetch(`${base()}/data/${name}.json`, { cache: "no-cache", signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+/** The maps' releases alone, for the search of the scene map (scene-map/shop.mjs). */
+export async function loadMaps() {
+  const { releases } = await get("catalog");
+  if (!Array.isArray(releases)) throw new Error("no releases");
+  return releases;
+}
+
 /** The three shelves, each on its own: one failing does not take the others with it. Facets — the site's tag lists. */
 export async function loadCatalogs() {
-  const get = async (name) => {
-    const res = await fetch(`${base()}/data/${name}.json`, { cache: "no-cache", signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.json();
-  };
   const [maps, tokens, backdrops] = await Promise.allSettled([get("catalog"), get("tokens"), get("backdrops")]);
   const err = (r) => (r.status === "rejected" ? String(r.reason?.message ?? r.reason) : null);
   const list = (v) => (Array.isArray(v) ? v : []);

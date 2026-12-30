@@ -230,5 +230,25 @@
   "ADMAPS_BROWSER.redeem.limit": "错误代码过多。请一小时后再试。",
   "ADMAPS_BROWSER.redeem.retired": "此代码已被替换。请使用 Patreon 帖子中的当前代码。",
   "ADMAPS_BROWSER.redeem.bad": "此代码不对应任何地图。请检查后重试。",
-  "ADMAPS_BROWSER.redeem.failed": "无法检查代码。请重试。"
+  "ADMAPS_BROWSER.redeem.failed": "无法检查代码。请重试。",
+
+  "ADMAPS_BROWSER.sceneMap.open": "场景总览",
+  "ADMAPS_BROWSER.sceneMap.navButton": "导航栏按钮",
+  "ADMAPS_BROWSER.sceneMap.navButtonHint": "在屏幕顶部的场景标签旁添加一个按钮，用于打开场景总览。",
+  "ADMAPS_BROWSER.sceneMap.close": "关闭",
+  "ADMAPS_BROWSER.sceneMap.moveFailed": "无法将“{name}”移动到其他文件夹。",
+  "ADMAPS_BROWSER.sceneMap.createFolder": "创建文件夹",
+  "ADMAPS_BROWSER.sceneMap.createSubfolder": "创建子文件夹",
+  "ADMAPS_BROWSER.sceneMap.createScene": "创建场景",
+  "ADMAPS_BROWSER.sceneMap.tidy": "整理",
+  "ADMAPS_BROWSER.sceneMap.toSubfolder": "添加到子文件夹",
+  "ADMAPS_BROWSER.sceneMap.subfolder": "子文件夹",
+  "ADMAPS_BROWSER.sceneMap.newSubfolder": "新建子文件夹",
+  "ADMAPS_BROWSER.sceneMap.subfolderName": "名称",
+  "ADMAPS_BROWSER.sceneMap.add": "添加",
+  "ADMAPS_BROWSER.sceneMap.search": "搜索地图",
+  "ADMAPS_BROWSER.sceneMap.clear": "清除",
+  "ADMAPS_BROWSER.sceneMap.nothing": "未找到结果",
+  "ADMAPS_BROWSER.sceneMap.favorites": "收藏",
+  "ADMAPS_BROWSER.sceneMap.favoritesToggle": "显示或隐藏收藏"
 }

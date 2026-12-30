@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.2
+- **Scene map** — all the scenes of the world on one full-screen board: folders are panels, scenes are cards. Drag cards
+  and folders around, swap, group, tidy up, search, keep favorites; hover over a card to see its map playing, double
+  click to view the scene. The button is in the Scenes list; the setting **Button in the Navigation** adds one beside
+  the scene tabs. Everything you move is moved in the scene directory too; Ctrl+Z takes it back.
+- Its search finds the maps from admaps.cloud by their tags as well as by name.
+- The scene map's search also offers up to three maps from the catalogue that suit it and that the world does not have
+  yet: a click opens the map's page.
+- Updating right from the world: the world starts again only when Foundry has really finished unpacking the new version,
+  and an install that failed is tried again. On Foundry 12 the update window did not appear at all — now it does.
+
 ## 0.2.1
 - VFX tab: the order is now new effects first, then the ones available earlier, and the SOON ones last — as on the
   site. Before, SOON stood right under the new ones.

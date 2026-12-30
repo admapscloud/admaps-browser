@@ -240,5 +240,25 @@
   "ADMAPS_BROWSER.redeem.limit": "Troppi codici errati. Riprova tra un’ora.",
   "ADMAPS_BROWSER.redeem.retired": "Questo codice è stato sostituito. Prendi quello attuale dal post su Patreon.",
   "ADMAPS_BROWSER.redeem.bad": "Questo codice non corrisponde a nessuna mappa. Controllalo e riprova.",
-  "ADMAPS_BROWSER.redeem.failed": "Impossibile verificare il codice. Riprova."
+  "ADMAPS_BROWSER.redeem.failed": "Impossibile verificare il codice. Riprova.",
+
+  "ADMAPS_BROWSER.sceneMap.open": "Mappa delle scene",
+  "ADMAPS_BROWSER.sceneMap.navButton": "Pulsante nella navigazione",
+  "ADMAPS_BROWSER.sceneMap.navButtonHint": "Aggiunge accanto alle schede delle scene, nella parte alta dello schermo, un pulsante che apre la mappa delle scene.",
+  "ADMAPS_BROWSER.sceneMap.close": "Chiudi",
+  "ADMAPS_BROWSER.sceneMap.moveFailed": "Impossibile spostare \"{name}\" in un'altra cartella.",
+  "ADMAPS_BROWSER.sceneMap.createFolder": "Crea cartella",
+  "ADMAPS_BROWSER.sceneMap.createSubfolder": "Crea sottocartella",
+  "ADMAPS_BROWSER.sceneMap.createScene": "Crea scena",
+  "ADMAPS_BROWSER.sceneMap.tidy": "Riordina",
+  "ADMAPS_BROWSER.sceneMap.toSubfolder": "Aggiungi a una sottocartella",
+  "ADMAPS_BROWSER.sceneMap.subfolder": "Sottocartella",
+  "ADMAPS_BROWSER.sceneMap.newSubfolder": "Nuova sottocartella",
+  "ADMAPS_BROWSER.sceneMap.subfolderName": "Nome",
+  "ADMAPS_BROWSER.sceneMap.add": "Aggiungi",
+  "ADMAPS_BROWSER.sceneMap.search": "Cerca una mappa",
+  "ADMAPS_BROWSER.sceneMap.clear": "Cancella",
+  "ADMAPS_BROWSER.sceneMap.nothing": "Nessun risultato",
+  "ADMAPS_BROWSER.sceneMap.favorites": "Preferiti",
+  "ADMAPS_BROWSER.sceneMap.favoritesToggle": "Mostra o nascondi i preferiti"
 }

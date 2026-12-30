@@ -230,5 +230,25 @@
   "ADMAPS_BROWSER.redeem.limit": "間違ったコードが多すぎます。1 時間後にもう一度お試しください。",
   "ADMAPS_BROWSER.redeem.retired": "このコードは置き換えられました。Patreon の投稿にある現在のコードを使ってください。",
   "ADMAPS_BROWSER.redeem.bad": "このコードに一致するマップはありません。確認してもう一度お試しください。",
-  "ADMAPS_BROWSER.redeem.failed": "コードを確認できませんでした。もう一度お試しください。"
+  "ADMAPS_BROWSER.redeem.failed": "コードを確認できませんでした。もう一度お試しください。",
+
+  "ADMAPS_BROWSER.sceneMap.open": "シーンマップ",
+  "ADMAPS_BROWSER.sceneMap.navButton": "ナビゲーションのボタン",
+  "ADMAPS_BROWSER.sceneMap.navButtonHint": "画面上部のシーンタブの横に、シーンマップを開くボタンを追加します。",
+  "ADMAPS_BROWSER.sceneMap.close": "閉じる",
+  "ADMAPS_BROWSER.sceneMap.moveFailed": "「{name}」を別のフォルダーに移動できませんでした。",
+  "ADMAPS_BROWSER.sceneMap.createFolder": "フォルダーを作成",
+  "ADMAPS_BROWSER.sceneMap.createSubfolder": "サブフォルダーを作成",
+  "ADMAPS_BROWSER.sceneMap.createScene": "シーンを作成",
+  "ADMAPS_BROWSER.sceneMap.tidy": "整列",
+  "ADMAPS_BROWSER.sceneMap.toSubfolder": "サブフォルダーに追加",
+  "ADMAPS_BROWSER.sceneMap.subfolder": "サブフォルダー",
+  "ADMAPS_BROWSER.sceneMap.newSubfolder": "新しいサブフォルダー",
+  "ADMAPS_BROWSER.sceneMap.subfolderName": "名前",
+  "ADMAPS_BROWSER.sceneMap.add": "追加",
+  "ADMAPS_BROWSER.sceneMap.search": "マップを検索",
+  "ADMAPS_BROWSER.sceneMap.clear": "クリア",
+  "ADMAPS_BROWSER.sceneMap.nothing": "見つかりませんでした",
+  "ADMAPS_BROWSER.sceneMap.favorites": "お気に入り",
+  "ADMAPS_BROWSER.sceneMap.favoritesToggle": "お気に入りの表示／非表示"
 }

@@ -240,5 +240,25 @@
   "ADMAPS_BROWSER.redeem.limit": "Demasiados códigos incorrectos. Inténtalo de nuevo en una hora.",
   "ADMAPS_BROWSER.redeem.retired": "Este código se ha sustituido. Usa el actual de la publicación de Patreon.",
   "ADMAPS_BROWSER.redeem.bad": "Ese código no corresponde a ningún mapa. Revísalo e inténtalo de nuevo.",
-  "ADMAPS_BROWSER.redeem.failed": "No se pudo comprobar el código. Inténtalo de nuevo."
+  "ADMAPS_BROWSER.redeem.failed": "No se pudo comprobar el código. Inténtalo de nuevo.",
+
+  "ADMAPS_BROWSER.sceneMap.open": "Mapa de escenas",
+  "ADMAPS_BROWSER.sceneMap.navButton": "Botón en la navegación",
+  "ADMAPS_BROWSER.sceneMap.navButtonHint": "Añade junto a las pestañas de escenas, en la parte superior de la pantalla, un botón que abre el mapa de escenas.",
+  "ADMAPS_BROWSER.sceneMap.close": "Cerrar",
+  "ADMAPS_BROWSER.sceneMap.moveFailed": "No se pudo mover «{name}» a otra carpeta.",
+  "ADMAPS_BROWSER.sceneMap.createFolder": "Crear carpeta",
+  "ADMAPS_BROWSER.sceneMap.createSubfolder": "Crear subcarpeta",
+  "ADMAPS_BROWSER.sceneMap.createScene": "Crear escena",
+  "ADMAPS_BROWSER.sceneMap.tidy": "Ordenar",
+  "ADMAPS_BROWSER.sceneMap.toSubfolder": "Añadir a una subcarpeta",
+  "ADMAPS_BROWSER.sceneMap.subfolder": "Subcarpeta",
+  "ADMAPS_BROWSER.sceneMap.newSubfolder": "Nueva subcarpeta",
+  "ADMAPS_BROWSER.sceneMap.subfolderName": "Nombre",
+  "ADMAPS_BROWSER.sceneMap.add": "Añadir",
+  "ADMAPS_BROWSER.sceneMap.search": "Buscar un mapa",
+  "ADMAPS_BROWSER.sceneMap.clear": "Borrar",
+  "ADMAPS_BROWSER.sceneMap.nothing": "No se ha encontrado nada",
+  "ADMAPS_BROWSER.sceneMap.favorites": "Favoritos",
+  "ADMAPS_BROWSER.sceneMap.favoritesToggle": "Mostrar u ocultar los favoritos"
 }

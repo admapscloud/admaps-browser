@@ -237,5 +237,25 @@
   "ADMAPS_BROWSER.redeem.limit": "Too many wrong codes. Try again in an hour.",
   "ADMAPS_BROWSER.redeem.retired": "This code has been replaced. Take the current one from the Patreon post.",
   "ADMAPS_BROWSER.redeem.bad": "That code does not match any map. Check it and try again.",
-  "ADMAPS_BROWSER.redeem.failed": "Could not check the code. Try again."
+  "ADMAPS_BROWSER.redeem.failed": "Could not check the code. Try again.",
+
+  "ADMAPS_BROWSER.sceneMap.open": "Scene map",
+  "ADMAPS_BROWSER.sceneMap.navButton": "Button in the Navigation",
+  "ADMAPS_BROWSER.sceneMap.navButtonHint": "Adds a button that opens the scene map beside the scene tabs at the top of the screen.",
+  "ADMAPS_BROWSER.sceneMap.close": "Close",
+  "ADMAPS_BROWSER.sceneMap.moveFailed": "Could not move \"{name}\" to another folder.",
+  "ADMAPS_BROWSER.sceneMap.createFolder": "Create Folder",
+  "ADMAPS_BROWSER.sceneMap.createSubfolder": "Create Subfolder",
+  "ADMAPS_BROWSER.sceneMap.createScene": "Create Scene",
+  "ADMAPS_BROWSER.sceneMap.tidy": "Tidy Up",
+  "ADMAPS_BROWSER.sceneMap.toSubfolder": "Add to Subfolder",
+  "ADMAPS_BROWSER.sceneMap.subfolder": "Subfolder",
+  "ADMAPS_BROWSER.sceneMap.newSubfolder": "New subfolder",
+  "ADMAPS_BROWSER.sceneMap.subfolderName": "Name",
+  "ADMAPS_BROWSER.sceneMap.add": "Add",
+  "ADMAPS_BROWSER.sceneMap.search": "Search for a map",
+  "ADMAPS_BROWSER.sceneMap.clear": "Clear",
+  "ADMAPS_BROWSER.sceneMap.nothing": "Nothing found",
+  "ADMAPS_BROWSER.sceneMap.favorites": "Favorites",
+  "ADMAPS_BROWSER.sceneMap.favoritesToggle": "Show or hide favorites"
 }

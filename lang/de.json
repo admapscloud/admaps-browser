@@ -238,5 +238,25 @@
   "ADMAPS_BROWSER.redeem.limit": "Zu viele falsche Codes. Versuch es in einer Stunde noch einmal.",
   "ADMAPS_BROWSER.redeem.retired": "Dieser Code wurde ersetzt. Nimm den aktuellen aus dem Patreon-Beitrag.",
   "ADMAPS_BROWSER.redeem.bad": "Dieser Code passt zu keiner Karte. Prüfe ihn und versuch es noch einmal.",
-  "ADMAPS_BROWSER.redeem.failed": "Der Code konnte nicht geprüft werden. Versuch es noch einmal."
+  "ADMAPS_BROWSER.redeem.failed": "Der Code konnte nicht geprüft werden. Versuch es noch einmal.",
+
+  "ADMAPS_BROWSER.sceneMap.open": "Szenenkarte",
+  "ADMAPS_BROWSER.sceneMap.navButton": "Schaltfläche in der Navigation",
+  "ADMAPS_BROWSER.sceneMap.navButtonHint": "Fügt neben den Szenen-Tabs am oberen Bildschirmrand eine Schaltfläche hinzu, die die Szenenkarte öffnet.",
+  "ADMAPS_BROWSER.sceneMap.close": "Schließen",
+  "ADMAPS_BROWSER.sceneMap.moveFailed": "„{name}“ konnte nicht in einen anderen Ordner verschoben werden.",
+  "ADMAPS_BROWSER.sceneMap.createFolder": "Ordner erstellen",
+  "ADMAPS_BROWSER.sceneMap.createSubfolder": "Unterordner erstellen",
+  "ADMAPS_BROWSER.sceneMap.createScene": "Szene erstellen",
+  "ADMAPS_BROWSER.sceneMap.tidy": "Anordnen",
+  "ADMAPS_BROWSER.sceneMap.toSubfolder": "In Unterordner verschieben",
+  "ADMAPS_BROWSER.sceneMap.subfolder": "Unterordner",
+  "ADMAPS_BROWSER.sceneMap.newSubfolder": "Neuer Unterordner",
+  "ADMAPS_BROWSER.sceneMap.subfolderName": "Name",
+  "ADMAPS_BROWSER.sceneMap.add": "Hinzufügen",
+  "ADMAPS_BROWSER.sceneMap.search": "Karte suchen",
+  "ADMAPS_BROWSER.sceneMap.clear": "Leeren",
+  "ADMAPS_BROWSER.sceneMap.nothing": "Nichts gefunden",
+  "ADMAPS_BROWSER.sceneMap.favorites": "Favoriten",
+  "ADMAPS_BROWSER.sceneMap.favoritesToggle": "Favoriten ein- oder ausblenden"
 }

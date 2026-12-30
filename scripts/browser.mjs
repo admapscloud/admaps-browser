@@ -94,7 +94,7 @@ const PATREON_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="curr
 const CHECK_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" '
   + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const SPIN_ICON = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
-// «Применить на токен» у анимированного токена: кружок токена со стрелкой внутрь
+// «Apply to token» of an animated token: the circle of a token with an arrow into it
 const TOKEN_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" '
   + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v8M8.5 11.5L12 15l3.5-3.5"/></svg>';
 const FORMATS = ["webm", "lite", "webp"];
@@ -119,6 +119,14 @@ export function openBrowser() {
   _open = new C();
   _open.render(true);
   return _open;
+}
+
+/** The window on the page of this map; ← leads to the shelf from there. */
+export function openMap(release) {
+  const app = openBrowser();
+  if (app.minimized) app.maximize();
+  app.showMap(release);
+  return app;
 }
 
 function browserClass() {
@@ -278,7 +286,7 @@ function browserClass() {
         preset: (r) => (r.kind !== "token" && aaActive() && game.settings.get(MODULE_ID, "vfxPresets")
           ? (Array.isArray(r.aa?.presets) ? r.aa.presets.map((s) => presetName({ names: s?.names })).join(", ") : presetName(r)) : null),
         sequencer: () => !!game.modules.get("sequencer")?.active,
-        // анимированный токен: «Вернуть картинку» выделенным токенам
+        // an animated token: «Restore image» for the selected tokens
         onRevert: () => revertTokenFx(),
         isTagOn: (t) => this.s.tags.has(t),
         onTag: (t) => this._toggleTag(t),
@@ -352,7 +360,14 @@ function browserClass() {
       this._paintAccount();
       if (this.page) this._openPage(this.page.kind, this.page.key);
       else this._render();
-      this._autoOffer();
+      if (this._wanted) this.showMap(this._wanted);      // he came for this map: nothing opens over it
+      else this._autoOffer();
+    }
+
+    /** The page of a map; while the catalogue is loading — once it is here. */
+    showMap(release) {
+      this._wanted = this.data ? null : release;
+      if (this.data && !(this.page?.kind === "map" && this.page.key === release)) this._go({ page: { kind: "map", key: release } });
     }
 
     /**
@@ -1096,7 +1111,7 @@ function browserClass() {
       if (kind === "map") return `<span>${esc(L("dl.open"))}</span>`;
       if (kind === "bd") return `${CHECK_ICON}<span>${esc(file.toUpperCase())}</span>`;
       if (kind === "set") return `${CHECK_ICON}<span>${esc(L("dl.setDone"))}</span>`;
-      // анимированный токен (папка «существа»): после скачивания кнопка — «Применить на токен», как «Открыть» у карты
+      // an animated token (the «creatures» folder): once downloaded, the button is «Apply to token», as «Open» is for a map
       if (kind === "fx") return this._fx(key.split(":")[1])?.kind === "token"
         ? `${TOKEN_ICON}<span>${esc(L("fx.apply"))}</span>` : `${CHECK_ICON}<span>${esc(L("fx.installed"))}</span>`;
       return CHECK_ICON;

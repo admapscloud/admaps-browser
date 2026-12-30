@@ -240,5 +240,25 @@
   "ADMAPS_BROWSER.redeem.limit": "Códigos errados demais. Tente novamente em uma hora.",
   "ADMAPS_BROWSER.redeem.retired": "Este código foi substituído. Pegue o atual na postagem do Patreon.",
   "ADMAPS_BROWSER.redeem.bad": "Esse código não corresponde a nenhum mapa. Confira e tente novamente.",
-  "ADMAPS_BROWSER.redeem.failed": "Não foi possível verificar o código. Tente novamente."
+  "ADMAPS_BROWSER.redeem.failed": "Não foi possível verificar o código. Tente novamente.",
+
+  "ADMAPS_BROWSER.sceneMap.open": "Mapa de Cenas",
+  "ADMAPS_BROWSER.sceneMap.navButton": "Botão na navegação",
+  "ADMAPS_BROWSER.sceneMap.navButtonHint": "Adiciona, ao lado das abas de Cenas no topo da tela, um botão que abre o mapa de Cenas.",
+  "ADMAPS_BROWSER.sceneMap.close": "Fechar",
+  "ADMAPS_BROWSER.sceneMap.moveFailed": "Não foi possível mover \"{name}\" para outra pasta.",
+  "ADMAPS_BROWSER.sceneMap.createFolder": "Criar pasta",
+  "ADMAPS_BROWSER.sceneMap.createSubfolder": "Criar subpasta",
+  "ADMAPS_BROWSER.sceneMap.createScene": "Criar Cena",
+  "ADMAPS_BROWSER.sceneMap.tidy": "Organizar",
+  "ADMAPS_BROWSER.sceneMap.toSubfolder": "Adicionar a uma subpasta",
+  "ADMAPS_BROWSER.sceneMap.subfolder": "Subpasta",
+  "ADMAPS_BROWSER.sceneMap.newSubfolder": "Nova subpasta",
+  "ADMAPS_BROWSER.sceneMap.subfolderName": "Nome",
+  "ADMAPS_BROWSER.sceneMap.add": "Adicionar",
+  "ADMAPS_BROWSER.sceneMap.search": "Buscar um mapa",
+  "ADMAPS_BROWSER.sceneMap.clear": "Limpar",
+  "ADMAPS_BROWSER.sceneMap.nothing": "Nada encontrado",
+  "ADMAPS_BROWSER.sceneMap.favorites": "Favoritos",
+  "ADMAPS_BROWSER.sceneMap.favoritesToggle": "Mostrar ou ocultar os favoritos"
 }

@@ -230,5 +230,25 @@
   "ADMAPS_BROWSER.redeem.limit": "잘못된 코드를 너무 많이 입력했습니다. 1시간 후에 다시 시도하세요.",
   "ADMAPS_BROWSER.redeem.retired": "이 코드는 교체되었습니다. Patreon 게시물에서 현재 코드를 확인하세요.",
   "ADMAPS_BROWSER.redeem.bad": "이 코드와 일치하는 지도가 없습니다. 확인 후 다시 시도하세요.",
-  "ADMAPS_BROWSER.redeem.failed": "코드를 확인하지 못했습니다. 다시 시도하세요."
+  "ADMAPS_BROWSER.redeem.failed": "코드를 확인하지 못했습니다. 다시 시도하세요.",
+
+  "ADMAPS_BROWSER.sceneMap.open": "장면 지도",
+  "ADMAPS_BROWSER.sceneMap.navButton": "내비게이션 버튼",
+  "ADMAPS_BROWSER.sceneMap.navButtonHint": "화면 위쪽의 장면 탭 옆에 장면 지도를 여는 버튼을 추가합니다.",
+  "ADMAPS_BROWSER.sceneMap.close": "닫기",
+  "ADMAPS_BROWSER.sceneMap.moveFailed": "\"{name}\"을(를) 다른 폴더로 옮기지 못했습니다.",
+  "ADMAPS_BROWSER.sceneMap.createFolder": "폴더 만들기",
+  "ADMAPS_BROWSER.sceneMap.createSubfolder": "하위 폴더 만들기",
+  "ADMAPS_BROWSER.sceneMap.createScene": "장면 만들기",
+  "ADMAPS_BROWSER.sceneMap.tidy": "정리",
+  "ADMAPS_BROWSER.sceneMap.toSubfolder": "하위 폴더에 추가",
+  "ADMAPS_BROWSER.sceneMap.subfolder": "하위 폴더",
+  "ADMAPS_BROWSER.sceneMap.newSubfolder": "새 하위 폴더",
+  "ADMAPS_BROWSER.sceneMap.subfolderName": "이름",
+  "ADMAPS_BROWSER.sceneMap.add": "추가",
+  "ADMAPS_BROWSER.sceneMap.search": "지도 검색",
+  "ADMAPS_BROWSER.sceneMap.clear": "지우기",
+  "ADMAPS_BROWSER.sceneMap.nothing": "검색 결과 없음",
+  "ADMAPS_BROWSER.sceneMap.favorites": "즐겨찾기",
+  "ADMAPS_BROWSER.sceneMap.favoritesToggle": "즐겨찾기 표시 또는 숨기기"
 }

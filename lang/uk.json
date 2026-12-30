@@ -254,5 +254,25 @@
   "ADMAPS_BROWSER.redeem.limit": "Забагато неправильних кодів. Спробуйте за годину.",
   "ADMAPS_BROWSER.redeem.retired": "Цей код замінено. Візьміть чинний із допису на Patreon.",
   "ADMAPS_BROWSER.redeem.bad": "Цей код не підходить до жодної мапи. Перевірте його й спробуйте ще раз.",
-  "ADMAPS_BROWSER.redeem.failed": "Не вдалося перевірити код. Спробуйте ще раз."
+  "ADMAPS_BROWSER.redeem.failed": "Не вдалося перевірити код. Спробуйте ще раз.",
+
+  "ADMAPS_BROWSER.sceneMap.open": "Карта сцен",
+  "ADMAPS_BROWSER.sceneMap.navButton": "Кнопка в навігації",
+  "ADMAPS_BROWSER.sceneMap.navButtonHint": "Поруч із вкладками сцен угорі екрана з’явиться кнопка, що відкриває карту сцен.",
+  "ADMAPS_BROWSER.sceneMap.close": "Закрити",
+  "ADMAPS_BROWSER.sceneMap.moveFailed": "Не вдалося перенести «{name}» до іншої папки.",
+  "ADMAPS_BROWSER.sceneMap.createFolder": "Створити папку",
+  "ADMAPS_BROWSER.sceneMap.createSubfolder": "Створити підпапку",
+  "ADMAPS_BROWSER.sceneMap.createScene": "Створити сцену",
+  "ADMAPS_BROWSER.sceneMap.tidy": "Упорядкувати",
+  "ADMAPS_BROWSER.sceneMap.toSubfolder": "Додати до підпапки",
+  "ADMAPS_BROWSER.sceneMap.subfolder": "Підпапка",
+  "ADMAPS_BROWSER.sceneMap.newSubfolder": "Нова підпапка",
+  "ADMAPS_BROWSER.sceneMap.subfolderName": "Назва",
+  "ADMAPS_BROWSER.sceneMap.add": "Додати",
+  "ADMAPS_BROWSER.sceneMap.search": "Пошук мапи",
+  "ADMAPS_BROWSER.sceneMap.clear": "Очистити",
+  "ADMAPS_BROWSER.sceneMap.nothing": "Нічого не знайдено",
+  "ADMAPS_BROWSER.sceneMap.favorites": "Вибране",
+  "ADMAPS_BROWSER.sceneMap.favoritesToggle": "Показати або сховати вибране"
 }

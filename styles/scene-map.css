@@ -1,0 +1,320 @@
+/* ADMaps Browser, the scene map (scripts/scene-map). Above the interface and the footer of ADM Daggerheart (99), below
+   the windows (from 101): the ones opened from the menu are on top. */
+#adm-scene-map {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  background: #0f0e16 radial-gradient(circle at center, rgba(255, 255, 255, 0.08) 1px, transparent 1.5px) 0 0 / 40px 40px;
+  color: #f0e8d4;
+  font-family: "Signika", sans-serif;
+  user-select: none;
+  touch-action: none;
+}
+#adm-scene-map.is-pan { cursor: grabbing; }
+#adm-scene-map.is-moving:not(.is-redrawn) .asm-world { will-change: transform; }     /* see _moveCamera */
+
+#adm-scene-map.is-gliding { transition: background-position 0.3s, background-size 0.3s; }
+#adm-scene-map.is-gliding .asm-world { transition: transform 0.3s; }
+
+#adm-scene-map .asm-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+
+/* A folder: the panel and, on its top left, the tab with the name; together they have one outline. */
+#adm-scene-map .asm-frame {
+  --asm-color: rgb(230, 200, 120);
+  --asm-line: color-mix(in srgb, var(--asm-color) 60%, #17161f);
+  --asm-back: color-mix(in srgb, var(--asm-color) 9%, #17161f);
+  position: absolute;
+  pointer-events: none;    /* beside the tab there is nothing to grab */
+}
+#adm-scene-map .asm-frame.is-target { --asm-line: rgb(140, 255, 180); }
+#adm-scene-map .asm-panel,
+#adm-scene-map .asm-tab {
+  position: absolute;
+  left: 0;
+  box-sizing: border-box;
+  border: 2px solid var(--asm-line);
+  background: var(--asm-back);
+  pointer-events: auto;
+  cursor: move;
+}
+#adm-scene-map .asm-panel { right: 0; bottom: 0; border-radius: 0 14px 14px 14px; }
+#adm-scene-map .asm-tab {
+  z-index: 1;              /* covers the panel's border under itself */
+  height: 1.35em;
+  padding: 0 0.5em;
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1.3em;
+  white-space: nowrap;
+}
+#adm-scene-map .asm-resize {
+  position: absolute;
+  pointer-events: auto;
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  height: 28px;
+  cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 58%, var(--asm-color) 58% 64%, transparent 64% 74%, var(--asm-color) 74% 80%, transparent 80%);
+  border-bottom-right-radius: 14px;
+}
+
+#adm-scene-map .asm-card {
+  position: absolute;
+  pointer-events: auto;
+  width: 320px;
+  height: 150px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #22202c;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  contain: layout paint style;
+  cursor: pointer;
+}
+#adm-scene-map .asm-thumb { height: 107px; background: #0b0b12; }
+#adm-scene-map .asm-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+  border-radius: 0;
+  pointer-events: none;
+}
+#adm-scene-map .asm-thumb img[hidden] { display: none; }
+#adm-scene-map .asm-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 43px;
+  padding: 0 10px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 19px;
+  text-align: center;
+}
+#adm-scene-map .asm-name span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+/* The active scene, the one the players are on */
+#adm-scene-map .asm-card.is-active .asm-name { background: #3f9a35; color: #fff; }
+#adm-scene-map .asm-card.is-selected { box-shadow: 0 0 0 var(--asm-ring, 3px) rgb(140, 200, 255); }
+#adm-scene-map .asm-select {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid rgb(140, 200, 255);
+  background: rgba(140, 200, 255, 0.15);
+  pointer-events: none;
+}
+/* pointer-events stay on: the dragged element is skipped in code, not by the browser */
+#adm-scene-map.is-card .asm-card:not(.is-dragged) { transition: left 0.15s, top 0.15s; }   /* the one it changes places with */
+#adm-scene-map.is-resize :is(.asm-frame .asm-frame:not(.is-held), .asm-card) { transition: left 0.15s, top 0.15s, width 0.15s, height 0.15s; }
+#adm-scene-map .asm-slot {             /* the cell a dragged item will go to */
+  position: absolute;
+  z-index: 9;
+  box-sizing: border-box;
+  border: var(--asm-ring, 3px) dashed rgb(140, 255, 180);
+  border-radius: 12px;
+  background: rgba(140, 255, 180, 0.1);
+  pointer-events: none;
+}
+#adm-scene-map .is-dragged { z-index: 10; opacity: 0.85; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.7)); }
+
+/* The map of the scene under the mouse, as in the file picker of ADMaps Tools */
+#adm-scene-map .asm-preview {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  visibility: hidden;
+  pointer-events: none;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #111;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+}
+#adm-scene-map .asm-preview.is-ready { visibility: visible; }
+#adm-scene-map .asm-preview :is(img, video) {
+  display: block;
+  max-width: 400px;
+  max-height: 400px;
+  border: 0;
+  border-radius: 0;
+}
+#adm-scene-map .asm-time {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #eee;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+#adm-scene-map .asm-card.is-out { display: none; }
+
+/* The star of a card: gold — the scene is among the favorites */
+#adm-scene-map .asm-star {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(15, 14, 22, 0.7);
+  color: rgba(240, 232, 212, 0.45);
+  font-size: 16px;
+  line-height: 30px;
+  text-align: center;
+}
+#adm-scene-map .asm-card.is-favorite .asm-star { color: #ffc83d; }
+
+/* Favorites; the handle stays when it is hidden */
+#adm-scene-map .asm-favorites {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  border: 1px solid rgba(230, 200, 120, 0.5);
+  border-radius: 10px;
+  background: #0f0e16;
+}
+#adm-scene-map .asm-favorites[hidden] { display: none; }
+#adm-scene-map .asm-favorites.is-hidden { transform: translateX(calc(-100% - 18px)); }
+#adm-scene-map .asm-handle {
+  position: absolute;
+  top: 16px;
+  left: 100%;              /* over the border of the panel: one outline */
+  width: 34px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(230, 200, 120, 0.5);
+  border-left: 0;
+  border-radius: 0 10px 10px 0;
+  box-shadow: none;
+  background: #0f0e16;
+  color: #f0e8d4;
+  font-size: 15px;
+  cursor: pointer;
+}
+#adm-scene-map .asm-ftitle { flex: none; padding: 12px 14px 8px; font-size: 18px; font-weight: 700; line-height: 22px; }
+#adm-scene-map .asm-flist { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 12px; }
+#adm-scene-map .asm-flist .asm-card { position: relative; width: 100%; height: auto; margin-bottom: 10px; }
+#adm-scene-map .asm-flist .asm-thumb { height: auto; aspect-ratio: 3; }
+#adm-scene-map .asm-flist .asm-name { height: auto; min-height: 32px; padding: 4px 8px; font-size: 15px; line-height: 17px; }
+
+/* The column on the left: the search with its suggestions and, below, the favorites */
+#adm-scene-map .asm-side {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  bottom: 16px;
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+#adm-scene-map .asm-side > * { pointer-events: auto; }
+/* Behind the open favorites the board fades into the dark: its cards do not mix with those of the panel */
+#adm-scene-map .asm-side { isolation: isolate; }
+#adm-scene-map .asm-side:has(> .asm-favorites:not(.is-hidden, [hidden]))::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -16px auto -16px -16px;
+  width: 342px;
+  background: linear-gradient(to right, #0f0e16 266px, rgba(15, 14, 22, 0.8) 286px, rgba(15, 14, 22, 0.4) 310px, transparent);
+}
+
+#adm-scene-map .asm-search {
+  flex: none;
+  border: 1px solid rgba(230, 200, 120, 0.5);
+  border-radius: 10px;
+  background: #0f0e16;
+  overflow: hidden;
+}
+#adm-scene-map .asm-field { display: flex; align-items: center; height: 38px; padding-left: 13px; gap: 10px; }
+#adm-scene-map .asm-field > i { opacity: 0.6; }
+#adm-scene-map .asm-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: none;
+  color: inherit;
+  font: 400 17px "Signika", sans-serif;
+  user-select: text;
+}
+#adm-scene-map .asm-field input::placeholder { color: #f0e8d4; opacity: 0.45; }
+#adm-scene-map .asm-clear {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  color: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+#adm-scene-map .asm-clear[hidden], #adm-scene-map .asm-list[hidden] { display: none; }
+#adm-scene-map .asm-own { max-height: min(360px, 45vh); overflow-y: auto; border-top: 1px solid rgba(230, 200, 120, 0.25); }
+#adm-scene-map .asm-shop:not(:empty) { border-top: 1px solid rgba(230, 200, 120, 0.25); }
+#adm-scene-map .asm-shop .asm-row { display: grid; grid-template-columns: 32px 1fr; column-gap: 10px; align-items: center; }
+#adm-scene-map .asm-shop img { grid-row: span 2; width: 32px; height: 32px; border: 0; }
+#adm-scene-map .asm-row { padding: 5px 13px; font-size: 16px; line-height: 20px; cursor: pointer; }
+#adm-scene-map .asm-row:is(.is-on, :hover) { background: rgba(230, 200, 120, 0.16); }
+#adm-scene-map .asm-row span { display: block; }
+#adm-scene-map .asm-row small { display: block; font-size: 13px; line-height: 16px; opacity: 0.55; }
+#adm-scene-map .asm-none { padding: 8px 13px; font-size: 16px; opacity: 0.6; }
+
+#adm-scene-map .asm-close {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid rgba(230, 200, 120, 0.5);
+  border-radius: 10px;
+  background: rgba(15, 14, 22, 0.9);
+  color: #f0e8d4;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+/* The button in the scene navigation; its place and size are set by the tabs beside it */
+#scene-navigation .asm-nav {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  pointer-events: all;
+}
+/* …and in Foundry 12, a tab among the others */
+#navigation #scene-list .asm-nav { float: left; box-sizing: border-box; margin-left: 8px; background: rgba(39, 39, 39, 0.95); }

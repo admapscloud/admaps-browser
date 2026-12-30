@@ -8,6 +8,7 @@ import { MODULE_ID } from "./site.mjs";
 import { openBrowser, openerClass } from "./browser.mjs";
 import { checkUpdate } from "./update.mjs";
 import { registerVfx, checkVfx } from "./vfx.mjs";
+import "./scene-map/setup.mjs";                          // the board with the world's scenes: its own settings, hooks, buttons
 
 const ICON = `modules/${MODULE_ID}/assets/admaps.svg`;   // the site's own favicon
 

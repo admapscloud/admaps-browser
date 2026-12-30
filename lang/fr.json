@@ -240,5 +240,25 @@
   "ADMAPS_BROWSER.redeem.limit": "Trop de codes erronés. Réessayez dans une heure.",
   "ADMAPS_BROWSER.redeem.retired": "Ce code a été remplacé. Prenez le code actuel dans le post Patreon.",
   "ADMAPS_BROWSER.redeem.bad": "Ce code ne correspond à aucune carte. Vérifiez-le et réessayez.",
-  "ADMAPS_BROWSER.redeem.failed": "Impossible de vérifier le code. Réessayez."
+  "ADMAPS_BROWSER.redeem.failed": "Impossible de vérifier le code. Réessayez.",
+
+  "ADMAPS_BROWSER.sceneMap.open": "Carte des scènes",
+  "ADMAPS_BROWSER.sceneMap.navButton": "Bouton dans la navigation",
+  "ADMAPS_BROWSER.sceneMap.navButtonHint": "Ajoute à côté des onglets de scènes, en haut de l’écran, un bouton qui ouvre la carte des scènes.",
+  "ADMAPS_BROWSER.sceneMap.close": "Fermer",
+  "ADMAPS_BROWSER.sceneMap.moveFailed": "Impossible de déplacer « {name} » dans un autre dossier.",
+  "ADMAPS_BROWSER.sceneMap.createFolder": "Créer un dossier",
+  "ADMAPS_BROWSER.sceneMap.createSubfolder": "Créer un sous-dossier",
+  "ADMAPS_BROWSER.sceneMap.createScene": "Créer une scène",
+  "ADMAPS_BROWSER.sceneMap.tidy": "Ranger",
+  "ADMAPS_BROWSER.sceneMap.toSubfolder": "Ajouter à un sous-dossier",
+  "ADMAPS_BROWSER.sceneMap.subfolder": "Sous-dossier",
+  "ADMAPS_BROWSER.sceneMap.newSubfolder": "Nouveau sous-dossier",
+  "ADMAPS_BROWSER.sceneMap.subfolderName": "Nom",
+  "ADMAPS_BROWSER.sceneMap.add": "Ajouter",
+  "ADMAPS_BROWSER.sceneMap.search": "Rechercher une carte",
+  "ADMAPS_BROWSER.sceneMap.clear": "Effacer",
+  "ADMAPS_BROWSER.sceneMap.nothing": "Aucun résultat",
+  "ADMAPS_BROWSER.sceneMap.favorites": "Favoris",
+  "ADMAPS_BROWSER.sceneMap.favoritesToggle": "Afficher ou masquer les favoris"
 }

@@ -48,6 +48,26 @@ It also opens from the module settings (**ADMaps Browser → Open**).
 - A token opens in its own window with its portrait and the rest of its set; an effect — with its demo. The arrows at
   the sides (and ← →) walk the shelf.
 
+## Scene map
+
+All the scenes of the world on one full-screen board: folders are panels, scenes are cards with their thumbnails. It is
+the scene directory itself, only spread out — what you move here moves there. The GM opens it with **Scene map** at the
+top of the Scenes list; the module setting **Button in the Navigation** adds a button beside the scene tabs.
+
+- Wheel — zoom, drag on an empty place or with the right button — move around. Double click a card to view the scene.
+- Drag a card to another folder, or onto another card to swap them; drag a folder by its tab — into another one, beside
+  or under it. A folder's corner resizes it, its contents rearrange.
+- **Shift**: a click adds a card to the selection, a drag selects with a rectangle.
+- Right click — the scene's or the folder's own menu, with **Add to Subfolder**, **Create Subfolder**, **Create Scene**
+  and **Tidy Up** added; on an empty place — a new folder or scene right there.
+- **Ctrl+Z** takes back the last change made on the board, **Ctrl+Y** or **Ctrl+Shift+Z** makes it again.
+- The search leaves only the matching cards and brings them all into view; it forgives typos and a wrong keyboard layout.
+  Maps from admaps.cloud are found by their tags too: «boss», «snow night».
+- Under the scenes found, the search offers up to three maps from admaps.cloud that suit it and that the world does not
+  have yet; a click opens the map's page in the browser. The search runs in Foundry: what you type is not sent anywhere.
+- The star on a card keeps it in the favorites on the left; drag them to change the order.
+- Hover over a card to see its map playing in the corner.
+
 ## Downloading into Foundry
 
 Sign in with your ADMaps account: the module shows a short code, you confirm it on admaps.cloud. No password is ever
